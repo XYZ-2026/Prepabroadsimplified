@@ -1,0 +1,86 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import LandingNavbar from '@/components/landing/LandingNavbar';
+import LandingFooter from '@/components/landing/LandingFooter';
+import OutlineCard from '@/components/ExamPrep/OutlineCard';
+import { EXAMS, examUrl } from '@/content/examPrep/exams';
+
+const TITLE = 'Exam Prep Kit: GMAT, GRE, dMAT, SAT and ACT';
+const DESCRIPTION = 'Video lessons, notes, practice questions and full-screen mock tests for the GMAT, GRE, dMAT, SAT and ACT, with the real rules and pacing.';
+
+export const metadata: Metadata = {
+  title: TITLE,
+  description: DESCRIPTION,
+  alternates: { canonical: '/exam-prep' },
+  openGraph: { title: TITLE, description: DESCRIPTION, url: '/exam-prep', type: 'website', images: ['/og-image.png'] },
+};
+
+export default function ExamPrepPage() {
+  return (
+    <div>
+      <LandingNavbar />
+      <main className="ep">
+        <div className="ep-wrap ep-hero">
+          <div>
+            <h1>Know the exam before you sit it.</h1>
+            <p className="ep-lead">Video lessons, notes and mock tests for the GMAT, GRE, dMAT, SAT and ACT. Each mock runs full screen, with the rules and pacing of the real exam.</p>
+            <div className="ep-actions">
+              <a href="#exams" className="ep-btn">Compare the exams</a>
+              <a href="#mock-tests" className="ep-link">How the mock tests work</a>
+            </div>
+          </div>
+          <OutlineCard />
+        </div>
+
+        <section id="exams" className="ep-wrap ep-section" style={{ paddingTop: 0 }}>
+          <h2>Which exam do you need?</h2>
+          <p>Start with your course. Many universities accept more than one, so check the entry page before you book.</p>
+          <div className="ep-compare" tabIndex={0} role="region" aria-label="Exam comparison">
+            <table>
+              <thead>
+                <tr><th scope="col">Exam</th><th scope="col">Used for</th><th scope="col">Length</th><th scope="col">Score</th><th scope="col">Calculator</th><th scope="col">Moving between questions</th><td /></tr>
+              </thead>
+              <tbody>
+                {EXAMS.map((e) => (
+                  <tr key={e.id}>
+                    <th scope="row">{e.name}</th>
+                    <td>{e.usedFor}</td>
+                    <td>{e.totalTime}</td>
+                    <td>{e.score}</td>
+                    <td>{e.calculator}</td>
+                    <td>{e.moving}</td>
+                    <td><Link href={examUrl(e.id)} className="ep-link">{e.name} kit</Link></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="mock-tests" className="ep-dark">
+          <div className="ep-wrap ep-section ep-sim">
+            <div>
+              <h2>A mock that behaves like test day</h2>
+              <p>Take it on a laptop or desktop, in one sitting.</p>
+              <ul className="ep-sim-rules">
+                <li>The test fills your screen. Leave it three times and the test ends.</li>
+                <li>Each section has its own clock, and it keeps running if you step away.</li>
+                <li>Skipping, changing answers and the calculator follow the rules of each exam.</li>
+                <li>Afterwards you see every answer explained, and how long each question took.</li>
+              </ul>
+            </div>
+            <div className="ep-sim-window" aria-hidden="true">
+              <div><span>Quantitative Reasoning</span><span>12:41</span></div>
+              <div className="ep-sim-q" style={{ display: 'block' }}>
+                <p>If 3x − 2y = 12 and x + y = 9, what is the value of x?</p>
+                <ul>{['3', '4', '5', '6', '7'].map((o) => <li key={o} className={o === '6' ? 'is-on' : undefined}>{o}</li>)}</ul>
+              </div>
+              <div><span>Question 2 of 7</span><b>Next</b></div>
+            </div>
+          </div>
+        </section>
+      </main>
+      <LandingFooter />
+    </div>
+  );
+}

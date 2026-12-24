@@ -55,6 +55,7 @@ export default function RedesignFooter() {
                 { label: 'Take Assessment', href: '/psychometric-test' },
                 { label: 'AI Career Roadmap', href: '/career-roadmap' },
                 { label: 'SAT 1500+ Prep Diagnostic', href: '/iq-test' },
+                { label: 'Exam Prep Kit', href: '/exam-prep' },
                 { label: 'Global University Matcher', href: '/university-finder' },
                 { label: 'Verified Sample Reports', href: '/sample-reports' },
               ].map((item) => (

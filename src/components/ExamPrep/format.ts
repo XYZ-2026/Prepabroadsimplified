@@ -1,0 +1,10 @@
+/** 13.5 -> "13 min 30 s" */
+export function formatMinutes(minutes: number): string {
+  const s = Math.round(minutes * 60);
+  return s % 60 ? `${Math.floor(s / 60)} min ${s % 60} s` : `${s / 60} min`;
+}
+
+export function formatClock(ms: number): string {
+  const s = Math.max(0, Math.ceil(ms / 1000));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}

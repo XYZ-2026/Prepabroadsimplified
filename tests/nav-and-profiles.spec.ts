@@ -18,7 +18,7 @@ test.describe('desktop navbar', () => {
     for (const width of [1280, 1440, 1920]) {
       await open(page, '/', width);
       const labels = await bar(page).locator('div.xl\\:flex > div > :is(div, a)').evaluateAll((els) => els.map((e) => (e.textContent || '').trim()));
-      expect(labels).toEqual(['Services', 'Programs', 'Assessments', 'Research', 'Student Profiles', 'Find Schools', 'More']);
+      expect(labels).toEqual(['Services', 'Programs', 'Assessments', 'Prep Kit', 'Research', 'Student Profiles', 'Find Schools', 'More']);
       const right = (await bar(page).getByRole('link', { name: /Start Free/ }).boundingBox())!;
       expect(right.x + right.width).toBeLessThanOrEqual(width);
       expect(await page.evaluate(() => document.body.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
@@ -74,8 +74,8 @@ test.describe('Student Profiles page', () => {
     await tabs.getByRole('link', { name: 'Student portfolios' }).click();
     await expect(page).toHaveURL(/view=portfolios/);
     await expect(tabs.getByRole('link', { name: 'Student portfolios' })).toHaveAttribute('aria-current', 'page');
-    // Wix only answers on the hosted site, so locally this tab shows its empty or error message.
-    await expect(page.getByText(/No student has published a portfolio yet|temporarily unavailable/)).toBeVisible();
+    // Locally Wix may or may not answer, so this tab shows its cards, or its empty or error message.
+    await expect(page.getByRole('list', { name: 'Student portfolios' }).or(page.getByText(/No student has published a portfolio yet|temporarily unavailable/))).toBeVisible();
     await expect(page.getByText('Universities', { exact: true })).toHaveCount(0);
     await expect(page.getByText(/^0$/)).toHaveCount(0); // never a misleading zero
     for (const t of await tabs.getByRole('link').all()) expect((await t.boundingBox())!.height).toBeGreaterThanOrEqual(44);

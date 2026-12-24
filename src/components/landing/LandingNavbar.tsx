@@ -23,15 +23,19 @@ import {
   Lightbulb,
   Info,
   Newspaper,
+  GraduationCap,
+  Landmark,
+  NotebookPen, PencilRuler,
   type LucideIcon,
 } from 'lucide-react';
 import SampleReportModal from '@/components/Report/SampleReportModal';
 import UserAvatarMenu from '@/components/Layout/UserAvatarMenu';
 import { useSessionUser, dashboardHomeFor } from '@/components/providers/SessionProvider';
 import { clientLogout } from '@/lib/client-logout';
+import { EXAMS, examUrl } from '@/content/examPrep/exams';
 import { BATCHES_URL, INCUBATOR, JR_MBA_URL, SINGLES, TRACKS, YOUNG_CEO, programmeUrl } from '@/content/programmeList';
 
-type MenuKey = 'services' | 'programs' | 'assessments' | 'more';
+type MenuKey = 'services' | 'programs' | 'assessments' | 'prep' | 'more';
 
 /** CLARVO's school finder, on its own subdomain. */
 const SCHOOLS_URL = 'https://schools.clarvo.in';
@@ -128,6 +132,9 @@ const ASSESSMENTS: MenuItem[] = [
   },
 ];
 
+const EXAM_ICONS: Record<string, LucideIcon> = { gmat: Briefcase, gre: GraduationCap, dmat: Landmark, sat: NotebookPen, act: PencilRuler };
+const PREP: MenuItem[] = EXAMS.map((e) => ({ label: e.name, desc: e.usedFor, href: examUrl(e.id), icon: EXAM_ICONS[e.id] }));
+
 const SAMPLE_REPORTS = [
   {
     grade: 'Grades 7–9',
@@ -218,6 +225,8 @@ export default function LandingNavbar() {
     dropdownTimeoutRef.current = setTimeout(() => setOpenMenu(null), 150);
   };
   const toggleMenu = (key: MenuKey) => {
+    // A menu opened from the keyboard must not be shut by the timer of a mouse that just left.
+    if (dropdownTimeoutRef.current) clearTimeout(dropdownTimeoutRef.current);
     if (openMenu === key && openedByClickRef.current) {
       openedByClickRef.current = false;
       setOpenMenu(null);
@@ -312,6 +321,19 @@ export default function LandingNavbar() {
         </li>
       ))}
     </ul>
+  );
+
+  const prepAllLink = (
+    <div className="pt-2 mt-2 border-t border-slate-100 px-1">
+      <Link
+        href="/exam-prep"
+        onClick={closeAll}
+        className="w-full py-1.5 rounded-lg text-center text-[12px] font-bold text-[#1258DE] hover:bg-[#EFF6FF] transition-colors flex items-center justify-center gap-1"
+      >
+        <span>Compare all exams</span>
+        <ArrowRight className="w-3.5 h-3.5" />
+      </Link>
+    </div>
   );
 
   // Shared section header so every dropdown reads the same.
@@ -483,6 +505,18 @@ export default function LandingNavbar() {
               )}
             </div>
 
+            {/* PREP KIT */}
+            <div className="relative" onMouseEnter={() => enterMenu('prep')} onMouseLeave={leaveMenu}>
+              {menuTrigger('prep', 'Prep Kit', isActive('/exam-prep'))}
+              {openMenu === 'prep' && (
+                <div className={`${PANEL} w-[320px]`}>
+                  {panelHeading('Exam Prep Kit')}
+                  {renderItems(PREP)}
+                  {prepAllLink}
+                </div>
+              )}
+            </div>
+
             {desktopLink('/research', 'Research')}
             {desktopLink('/admitted-students', STUDENT_PROFILES_LABEL)}
             <a href={SCHOOLS_URL} className={`${PILL_BASE} ${PILL_IDLE}`}>
@@ -614,6 +648,7 @@ export default function LandingNavbar() {
               </div>,
             )}
 
+            {mobileAccordion('prep', 'Prep Kit', <>{renderItems(PREP, true)}{prepAllLink}</>)}
             {mobileLink('/research', 'Research')}
             {mobileLink('/admitted-students', STUDENT_PROFILES_LABEL)}
             <a href={SCHOOLS_URL} className={`${MOBILE_LINK} font-semibold text-[#334155] hover:bg-[#F1F5F9]`}>

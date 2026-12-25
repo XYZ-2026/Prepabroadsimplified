@@ -5,8 +5,8 @@ import LandingFooter from '@/components/landing/LandingFooter';
 import OutlineCard from '@/components/ExamPrep/OutlineCard';
 import { EXAMS, examUrl } from '@/content/examPrep/exams';
 
-const TITLE = 'Exam Prep Kit: GMAT, GRE, dMAT, SAT and ACT';
-const DESCRIPTION = 'Video lessons, notes, practice questions and full-screen mock tests for the GMAT, GRE, dMAT, SAT and ACT, with the real rules and pacing.';
+const TITLE = 'Exam Prep Kit: GMAT, GRE, SAT, ACT, IELTS and More';
+const DESCRIPTION = 'Video lessons, notes, practice questions and full-screen mock tests for the GMAT, GRE, dMAT, SAT, ACT, IELTS, TOEFL, German and Japanese exams.';
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -23,7 +23,7 @@ export default function ExamPrepPage() {
         <div className="ep-wrap ep-hero">
           <div>
             <h1>Know the exam before you sit it.</h1>
-            <p className="ep-lead">Video lessons, notes and mock tests for the GMAT, GRE, dMAT, SAT and ACT. Each mock runs full screen, with the rules and pacing of the real exam.</p>
+            <p className="ep-lead">Video lessons, notes and mock tests for nine international exams, from the GMAT and SAT to IELTS, TOEFL, German and Japanese. Each mock runs full screen, with the rules and pacing of the real exam.</p>
             <div className="ep-actions">
               <a href="#exams" className="ep-btn">Compare the exams</a>
               <a href="#mock-tests" className="ep-link">How the mock tests work</a>

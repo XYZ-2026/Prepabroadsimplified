@@ -25,7 +25,7 @@ import {
   Newspaper,
   GraduationCap,
   Landmark,
-  NotebookPen, PencilRuler,
+  NotebookPen, PencilRuler, Mic, Headphones, Languages, BookA,
   type LucideIcon,
 } from 'lucide-react';
 import SampleReportModal from '@/components/Report/SampleReportModal';
@@ -132,7 +132,7 @@ const ASSESSMENTS: MenuItem[] = [
   },
 ];
 
-const EXAM_ICONS: Record<string, LucideIcon> = { gmat: Briefcase, gre: GraduationCap, dmat: Landmark, sat: NotebookPen, act: PencilRuler };
+const EXAM_ICONS: Record<string, LucideIcon> = { gmat: Briefcase, gre: GraduationCap, dmat: Landmark, sat: NotebookPen, act: PencilRuler, ielts: Mic, toefl: Headphones, german: Languages, japanese: BookA };
 const PREP: MenuItem[] = EXAMS.map((e) => ({ label: e.name, desc: e.usedFor, href: examUrl(e.id), icon: EXAM_ICONS[e.id] }));
 
 const SAMPLE_REPORTS = [
@@ -509,9 +509,12 @@ export default function LandingNavbar() {
             <div className="relative" onMouseEnter={() => enterMenu('prep')} onMouseLeave={leaveMenu}>
               {menuTrigger('prep', 'Prep Kit', isActive('/exam-prep'))}
               {openMenu === 'prep' && (
-                <div className={`${PANEL} w-[320px]`}>
+                <div className={`${PANEL} w-[540px]`}>
                   {panelHeading('Exam Prep Kit')}
-                  {renderItems(PREP)}
+                  <div className="grid grid-cols-2 gap-x-2 items-start">
+                    {renderItems(PREP.slice(0, 5))}
+                    {renderItems(PREP.slice(5))}
+                  </div>
                   {prepAllLink}
                 </div>
               )}

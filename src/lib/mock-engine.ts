@@ -19,6 +19,8 @@ export interface Run {
   answers: Record<string, string>;
   marked: Record<string, boolean>;
   spent: Record<string, number>;
+  /** Times each recording was played. */
+  heard?: Record<string, number>;
   /** Forward navigation: every question is answered and the section is being checked. */
   reviewing: boolean;
   /** Changes made on the review screen of the current section (forward navigation only). */

@@ -2,7 +2,8 @@ import type { Exam, ExamId } from './types';
 
 /**
  * Exam formats checked in December 2026 against ets.org (GRE), d-mat.de (dMAT),
- * College Board's test specifications (SAT) and ACT's 2026-2027 handbook (ACT).
+ * College Board's test specifications (SAT), ACT's 2026-2027 handbook (ACT), ielts.org (IELTS),
+ * ets.org (TOEFL), the Goethe-Institut and testdaf.de (German) and the JLPT guidelines (Japanese).
  * Check the official page linked on each exam before changing a number.
  */
 export const EXAMS: Exam[] = [
@@ -355,6 +356,294 @@ export const EXAMS: Exam[] = [
         ],
         topics: [
           { name: 'The essay', subtopics: ['The task and the score', 'Working with the three views', 'Building the essay'] },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'ielts',
+    name: 'IELTS',
+    fullName: 'International English Language Testing System, Academic',
+    usedFor: 'University admission in English',
+    intro: 'Listening, reading, writing and a face-to-face speaking test. This kit follows the Academic test. General Training has the same listening and speaking, with different reading and writing.',
+    totalTime: 'About 2 h 45 min',
+    score: 'Bands 1 to 9, in half bands',
+    calculator: 'Not needed',
+    moving: 'Free within reading and writing. Each recording plays once',
+    pattern: [
+      { name: 'Listening', minutes: 30, questions: 40 },
+      { name: 'Reading', minutes: 60, questions: 40 },
+      { name: 'Writing', minutes: 60 },
+      { name: 'Speaking', minutes: 14 },
+    ],
+    patternNote: 'Writing has two tasks. Speaking has three parts, lasts 11 to 14 minutes and may be on another day.',
+    officialUrl: 'https://ielts.org/take-a-test/test-types/ielts-academic-test',
+    sections: [
+      {
+        id: 'listening',
+        name: 'Listening',
+        length: '40 questions, about 30 minutes',
+        official: [{ label: 'Official sample questions', url: 'https://ielts.org/take-a-test/preparation-resources/sample-test-questions/academic-test' }],
+        topics: [
+          { name: 'Start here', subtopics: ['How the section works', 'Accents', 'Corrections and distractors'] },
+          { name: 'Question types', subtopics: ['Form, note and table completion', 'Multiple choice', 'Matching', 'Plans, maps and diagrams', 'Following the talk in part 4'] },
+        ],
+      },
+      {
+        id: 'reading',
+        name: 'Reading',
+        length: '40 questions, 60 minutes',
+        official: [{ label: 'Official sample questions', url: 'https://ielts.org/take-a-test/preparation-resources/sample-test-questions/academic-test' }],
+        topics: [
+          { name: 'Start here', subtopics: ['How the section works', 'Skimming and scanning'] },
+          { name: 'Question types', subtopics: ['True, false, not given', 'Yes, no, not given', 'Matching headings', 'Matching information and features', 'Multiple choice', 'Sentence and summary completion', 'Diagrams and flow charts'] },
+        ],
+      },
+      {
+        id: 'writing',
+        name: 'Writing',
+        length: '2 tasks, 60 minutes',
+        official: [{ label: 'Official sample questions', url: 'https://ielts.org/take-a-test/preparation-resources/sample-test-questions/academic-test' }],
+        topics: [
+          { name: 'Start here', subtopics: ['How writing is marked'] },
+          { name: 'Task 1', subtopics: ['Overview and structure', 'Graphs, charts and tables', 'Processes', 'Maps'] },
+          { name: 'Task 2', subtopics: ['Planning and structure', 'Opinion essays', 'Discussion essays', 'Advantages and disadvantages', 'Problems and solutions', 'Linking ideas'] },
+        ],
+      },
+      {
+        id: 'speaking',
+        name: 'Speaking',
+        length: '3 parts, 11 to 14 minutes',
+        official: [{ label: 'Official sample questions', url: 'https://ielts.org/take-a-test/preparation-resources/sample-test-questions/academic-test' }],
+        topics: [
+          { name: 'Start here', subtopics: ['How speaking is marked'] },
+          { name: 'The three parts', subtopics: ['Part 1', 'Part 2: the long turn', 'Part 3: discussion'] },
+          { name: 'Raising your band', subtopics: ['Fluency', 'Pronunciation', 'Vocabulary and rewording', 'Grammar range'] },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'toefl',
+    name: 'TOEFL',
+    fullName: 'Test of English as a Foreign Language, iBT',
+    usedFor: 'University admission in English',
+    intro: 'The new format, in use since January 2026. Reading and listening adapt to your level, and the writing and speaking tasks are short.',
+    totalTime: 'About 1 h 30 min',
+    score: '1 to 6, in half steps',
+    calculator: 'Not needed',
+    moving: 'Reading and listening adapt after their first part',
+    pattern: [
+      { name: 'Reading', minutes: 30, questions: 50 },
+      { name: 'Listening', minutes: 29, questions: 47 },
+      { name: 'Writing', minutes: 23, questions: 12 },
+      { name: 'Speaking', minutes: 8, questions: 11 },
+    ],
+    patternNote: 'Times and question counts are approximate. Allow about 2 hours with check-in and instructions. A comparable 0 to 120 score is also shown during a two-year changeover.',
+    officialUrl: 'https://www.ets.org/toefl/test-takers/ibt/about/content.html',
+    sections: [
+      {
+        id: 'reading',
+        name: 'Reading',
+        length: 'About 50 questions, 30 minutes',
+        official: [
+          { label: 'Reading section on ets.org', url: 'https://www.ets.org/toefl/test-takers/ibt/about/content/reading.html' },
+          { label: 'Free practice from ETS', url: 'https://www.ets.org/toefl/test-takers/ibt/prepare.html' },
+        ],
+        topics: [
+          { name: 'Start here', subtopics: ['How the section works', 'Timing'] },
+          { name: 'Short tasks', subtopics: ['Complete the Words', 'Read in Daily Life'] },
+          { name: 'Academic passages', subtopics: ['Main ideas and details', 'Organisation and purpose', 'Vocabulary and inference'] },
+        ],
+      },
+      {
+        id: 'listening',
+        name: 'Listening',
+        length: 'About 47 questions, 29 minutes',
+        official: [{ label: 'Free practice from ETS', url: 'https://www.ets.org/toefl/test-takers/ibt/prepare.html' }],
+        topics: [
+          { name: 'Start here', subtopics: ['How the section works'] },
+          { name: 'Task types', subtopics: ['Listen and Choose a Response', 'Conversations', 'Announcements', 'Academic talks'] },
+          { name: 'Skills', subtopics: ['Taking notes'] },
+        ],
+      },
+      {
+        id: 'writing',
+        name: 'Writing',
+        length: '12 tasks, about 23 minutes',
+        official: [{ label: 'Free practice from ETS', url: 'https://www.ets.org/toefl/test-takers/ibt/prepare.html' }],
+        topics: [
+          { name: 'Start here', subtopics: ['How the section works'] },
+          { name: 'Task types', subtopics: ['Build a Sentence', 'Write an Email', 'Write for an Academic Discussion'] },
+          { name: 'Checking your work', subtopics: ['Common mistakes'] },
+        ],
+      },
+      {
+        id: 'speaking',
+        name: 'Speaking',
+        length: '11 tasks, about 8 minutes',
+        official: [
+          { label: 'Speaking section on ets.org', url: 'https://www.ets.org/toefl/test-takers/ibt/about/content/speaking.html' },
+          { label: 'Free practice from ETS', url: 'https://www.ets.org/toefl/test-takers/ibt/prepare.html' },
+        ],
+        topics: [
+          { name: 'Start here', subtopics: ['How the section works'] },
+          { name: 'Repeating', subtopics: ['Listen and Repeat', 'Practising repetition'] },
+          { name: 'Interview', subtopics: ['Take an Interview', 'Building an interview answer'] },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'german',
+    name: 'German',
+    fullName: 'Goethe-Zertifikat A1 to B2 and TestDaF',
+    usedFor: 'Study and life in Germany',
+    intro: 'Work up from A1 to B2 with the Goethe-Institut exams, then prepare for TestDaF, the test many German universities accept. Start at the level you need.',
+    totalTime: 'About 3 h at B1',
+    score: '60 of 100 to pass. TestDaF: levels 3 to 5',
+    calculator: 'Not needed',
+    moving: 'Free in Goethe reading. No going back between TestDaF tasks',
+    pattern: [
+      { name: 'Reading', minutes: 65 },
+      { name: 'Listening', minutes: 40 },
+      { name: 'Writing', minutes: 60 },
+      { name: 'Speaking', minutes: 15 },
+    ],
+    patternNote: 'This is the B1 exam. A1 takes about 80 minutes, B2 about 3 h 15 min and the digital TestDaF about 3 h 10 min. Many degrees taught in German ask for more than B2, so check your course.',
+    officialUrl: 'https://www.goethe.de/en/spr/prf.html',
+    sections: [
+      {
+        id: 'a1',
+        name: 'A1: first steps',
+        length: 'Start Deutsch 1, about 80 minutes',
+        official: [
+          { label: 'Goethe-Institut practice material', url: 'https://www.goethe.de/en/spr/prf/ueb.html' },
+          { label: 'Free German courses from DW', url: 'https://learngerman.dw.com/en/overview' },
+        ],
+        topics: [
+          { name: 'The exam', subtopics: ['How the exam works', 'Listening and reading', 'Writing: a form and a message', 'Speaking'] },
+          { name: 'First words', subtopics: ['Alphabet and sounds', 'Greetings and introductions', 'Numbers', 'Time and dates'] },
+          { name: 'Grammar', subtopics: ['Der, die, das', 'Present tense', 'Sein and haben', 'Questions and word order', 'Nicht and kein', 'Accusative case', 'Modal verbs', 'Separable verbs'] },
+        ],
+      },
+      {
+        id: 'a2',
+        name: 'A2: everyday German',
+        length: 'Goethe-Zertifikat A2, about 1 h 45 min',
+        official: [
+          { label: 'Goethe-Institut practice material', url: 'https://www.goethe.de/en/spr/prf/ueb.html' },
+          { label: 'Free German courses from DW', url: 'https://learngerman.dw.com/en/overview' },
+        ],
+        topics: [
+          { name: 'The exam', subtopics: ['How the exam works', 'Writing', 'Speaking'] },
+          { name: 'Grammar', subtopics: ['Perfect tense', 'Dative case', 'Two-way prepositions', 'Weil, dass and wenn', 'Comparing things', 'Reflexive verbs', 'Adjective endings'] },
+        ],
+      },
+      {
+        id: 'b1',
+        name: 'B1: independent German',
+        length: 'Goethe-Zertifikat B1, 3 hours',
+        official: [
+          { label: 'Goethe-Institut practice material', url: 'https://www.goethe.de/en/spr/prf/ueb.html' },
+          { label: 'Free German courses from DW', url: 'https://learngerman.dw.com/en/overview' },
+        ],
+        topics: [
+          { name: 'The exam', subtopics: ['How the exam works', 'Reading and listening', 'Writing', 'Speaking'] },
+          { name: 'Verbs', subtopics: ['Simple past', 'Passive', 'Konjunktiv II'] },
+          { name: 'Sentences', subtopics: ['Relative clauses', 'Genitive', 'Zu, um zu and damit', 'Obwohl, trotzdem and deshalb'] },
+        ],
+      },
+      {
+        id: 'b2',
+        name: 'B2: confident German',
+        length: 'Goethe-Zertifikat B2, about 3 h 15 min',
+        official: [{ label: 'Goethe-Institut practice material', url: 'https://www.goethe.de/en/spr/prf/ueb.html' }],
+        topics: [
+          { name: 'The exam', subtopics: ['How the exam works', 'Reading', 'Listening', 'Writing a forum post', 'Talk and discussion'] },
+          { name: 'Grammar', subtopics: ['Verbs with prepositions', 'Reported speech', 'Participles as adjectives', 'Nominal style'] },
+        ],
+      },
+      {
+        id: 'testdaf',
+        name: 'TestDaF: for university',
+        length: 'Digital test, about 3 h 10 min',
+        official: [
+          { label: 'Prepare for the digital TestDaF', url: 'https://www.testdaf.de/de/teilnehmende/der-digitale-testdaf/vorbereitung-auf-den-digitalen-testdaf/' },
+          { label: 'Sample tasks (PDF)', url: 'https://www.testdaf.de/fileadmin/testdaf/downloads/Demo_Version_digitaler_TestDaF/Beispielaufgaben_Demo-Version_digitaler_TestDaF.pdf' },
+        ],
+        topics: [
+          { name: 'Start here', subtopics: ['How the exam works'] },
+          { name: 'The four parts', subtopics: ['Reading', 'Listening', 'Writing', 'Describing a graph', 'Speaking'] },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'japanese',
+    name: 'Japanese',
+    fullName: 'Japanese-Language Proficiency Test (JLPT), N5 to N2',
+    usedFor: 'Study and work in Japan',
+    intro: 'Start with the two alphabets at N5 and work up to N2, the level many universities and employers in Japan ask for. The JLPT is all multiple choice, with no speaking or writing.',
+    totalTime: '1 h 30 min at N5',
+    score: '0 to 180, with a minimum in each part',
+    calculator: 'Not needed',
+    moving: 'Free within each paper. Each recording plays once',
+    pattern: [
+      { name: 'Vocabulary', minutes: 20 },
+      { name: 'Grammar and reading', minutes: 40 },
+      { name: 'Listening', minutes: 30 },
+    ],
+    patternNote: 'This is N5. N4 takes 1 h 55 min, N3 takes 2 h 20 min and N2 takes 2 h 35 min. This kit does not cover N1 yet.',
+    officialUrl: 'https://www.jlpt.jp/e/',
+    sections: [
+      {
+        id: 'n5',
+        name: 'N5: first steps',
+        length: '90 minutes, 80 of 180 to pass',
+        official: [
+          { label: 'Free lessons from NHK', url: 'https://www.nhk.or.jp/lesson/english/' },
+          { label: 'Irodori course, Japan Foundation', url: 'https://www.irodori.jpf.go.jp/en/' },
+        ],
+        topics: [
+          { name: 'The exam', subtopics: ['How the exam works', 'Listening', 'Putting sentences in order'] },
+          { name: 'Reading and words', subtopics: ['Hiragana and katakana', 'Numbers and counters', 'Time and dates', 'First kanji'] },
+          { name: 'First sentences', subtopics: ['Desu, ka and no', 'Kore, sore and are', 'Particles wa and ga', 'Particles o, ni and de', 'Arimasu and imasu'] },
+          { name: 'Verbs and adjectives', subtopics: ['Polite verbs', 'I and na adjectives', 'Te-form', 'Saying what you want', 'Comparing things'] },
+        ],
+      },
+      {
+        id: 'n4',
+        name: 'N4: everyday Japanese',
+        length: '1 h 55 min, 90 of 180 to pass',
+        official: [
+          { label: 'Irodori course, Japan Foundation', url: 'https://www.irodori.jpf.go.jp/en/' },
+          { label: 'Minato online courses, Japan Foundation', url: 'https://minato-jf.jp/' },
+        ],
+        topics: [
+          { name: 'The exam', subtopics: ['How the exam works', 'Kanji and vocabulary', 'Listening', 'Star questions'] },
+          { name: 'Verb forms', subtopics: ['Plain forms', 'Te iru', 'Potential form', 'Volitional form', 'Passive', 'Causative', 'Transitive and intransitive verbs'] },
+          { name: 'Useful patterns', subtopics: ['Must and must not', 'Conditionals', 'Giving and receiving', 'Te shimau, te oku and te miru', 'It seems and I heard'] },
+        ],
+      },
+      {
+        id: 'n3',
+        name: 'N3: the bridge',
+        length: '2 h 20 min, 95 of 180 to pass',
+        official: [{ label: 'Minato online courses, Japan Foundation', url: 'https://minato-jf.jp/' }],
+        topics: [
+          { name: 'The exam', subtopics: ['How the exam works', 'Kanji and vocabulary', 'Reading', 'Listening'] },
+          { name: 'Grammar', subtopics: ['You ni and tame ni', 'You ni naru and you ni suru', 'Causative-passive', 'Respectful and humble language', 'Beki, hazu and wake', 'Ni tsuite, ni taishite and ni totte', 'About to and trying to'] },
+        ],
+      },
+      {
+        id: 'n2',
+        name: 'N2: study and work',
+        length: '2 h 35 min, 90 of 180 to pass',
+        official: [{ label: 'JLPT information from JEES (Japanese)', url: 'https://info.jees-jlpt.jp/' }],
+        topics: [
+          { name: 'The exam', subtopics: ['How the exam works', 'Kanji and vocabulary', 'Reading', 'Listening', 'Star questions'] },
+          { name: 'Grammar', subtopics: ['Mono da and its family', 'Ue ni, ue de and ue wa', 'No choice but to', 'Wake ni wa ikanai and kanenai', 'Formal particles'] },
         ],
       },
     ],

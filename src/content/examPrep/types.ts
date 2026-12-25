@@ -1,6 +1,6 @@
 /** Shared types for the exam prep kit and the mock test window. */
 
-export type ExamId = 'gmat' | 'gre' | 'dmat' | 'sat' | 'act';
+export type ExamId = 'gmat' | 'gre' | 'dmat' | 'sat' | 'act' | 'ielts' | 'toefl' | 'german' | 'japanese';
 
 export interface SyllabusTopic {
   name: string;
@@ -48,10 +48,20 @@ export interface FigureToken {
 }
 export type Frame = FigureToken[];
 
+/** A listening script, read aloud by the browser. */
+export interface Recording {
+  lang: 'en-GB' | 'en-US' | 'de-DE' | 'ja-JP';
+  lines: { who: string; text: string }[];
+  /** Times it can be played. Once if left out. */
+  plays?: number;
+  slow?: boolean;
+}
+
 interface QuestionBase {
   id: string;
   topic: string;
   stem: string;
+  audio?: Recording;
   passage?: string[];
   table?: { caption: string; head: string[]; rows: string[][] };
   bars?: { caption: string; items: { label: string; value: number }[] };
@@ -76,6 +86,8 @@ export interface MockSection {
   minutes: number;
   directions: string;
   calculator: boolean;
+  /** Questions follow one another with no way back. */
+  oneWay?: boolean;
   questions: Question[];
 }
 

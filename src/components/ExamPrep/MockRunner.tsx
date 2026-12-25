@@ -10,6 +10,7 @@ import {
 import Calculator from './Calculator';
 import MockIntro from './MockIntro';
 import MockResults from './MockResults';
+import Recording from './Recording';
 import QuestionView, { Source, hasSource } from './QuestionView';
 import { formatClock, formatMinutes } from './format';
 import { RESULTS_KEY, readList, writeList, type SavedResult } from './store';
@@ -281,7 +282,12 @@ export default function MockRunner({ exam, mock }: { exam: Exam; mock: MockTest 
 
         {run.phase === 'section' && (
           <main className="mt-body" data-split={hasSource(q) || undefined} key={q.id}>
-            {hasSource(q) && <div className="mt-source"><Source q={q} /></div>}
+            {hasSource(q) && (
+              <div className="mt-source">
+                {q.audio && <Recording audio={q.audio} heard={run.heard?.[q.id] ?? 0} onHeard={() => update((r) => ({ ...r, heard: { ...r.heard, [q.id]: (r.heard?.[q.id] ?? 0) + 1 } }))} />}
+                <Source q={q} />
+              </div>
+            )}
             <div className="mt-pane">
               <QuestionView q={q} value={value} onChange={editing && editsLeft <= 0 ? undefined : answer} />
               {editing && editsLeft <= 0 && <p className="mt-hint">You have used all your changes for this section.</p>}
@@ -295,9 +301,9 @@ export default function MockRunner({ exam, mock }: { exam: Exam; mock: MockTest 
           <footer className="mt-bottom">
             {run.phase === 'section' ? (
               <>
-                <button type="button" className="mt-btn" aria-pressed={!!run.marked[q.id]} onClick={() => update((r) => ({ ...r, marked: { ...r.marked, [q.id]: !r.marked[q.id] } }))}>
+                {!section.oneWay && <button type="button" className="mt-btn" aria-pressed={!!run.marked[q.id]} onClick={() => update((r) => ({ ...r, marked: { ...r.marked, [q.id]: !r.marked[q.id] } }))}>
                   <Bookmark size={18} fill={run.marked[q.id] ? 'currentColor' : 'none'} aria-hidden="true" /> {run.marked[q.id] ? 'Marked' : 'Mark'}
-                </button>
+                </button>}
                 <span>Question {run.index + 1} of {section.questions.length}</span>
                 <div className="mt-row">
                   {editing ? (
@@ -307,14 +313,14 @@ export default function MockRunner({ exam, mock }: { exam: Exam; mock: MockTest 
                     </>
                   ) : (
                     <>
-                      {!forward && section.questions.length > 1 && (
+                      {!forward && !section.oneWay && section.questions.length > 1 && (
                         <>
                           <button type="button" className="mt-btn" onClick={review}>All questions</button>
                           <button type="button" className="mt-btn" disabled={run.index === 0} onClick={() => go(run.index - 1)}>Back</button>
                         </>
                       )}
-                      <button type="button" className="mt-btn mt-btn--main" disabled={forward && !isAnswered(q, saved)} onClick={() => (last ? review() : go(run.index + 1))}>
-                        {last ? 'Review section' : 'Next'}
+                      <button type="button" className="mt-btn mt-btn--main" disabled={forward && !isAnswered(q, saved)} onClick={() => (!last ? go(run.index + 1) : section.oneWay ? update((r, t) => endSection(mock, r, t)) : review())}>
+                        {!last ? 'Next' : section.oneWay ? 'End section' : 'Review section'}
                       </button>
                     </>
                   )}

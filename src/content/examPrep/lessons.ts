@@ -6,6 +6,10 @@ import { GRE_UNITS } from './study/gre';
 import { DMAT_UNITS } from './study/dmat';
 import { SAT_UNITS } from './study/sat';
 import { ACT_UNITS } from './study/act';
+import { IELTS_UNITS } from './study/ielts';
+import { TOEFL_UNITS } from './study/toefl';
+import { GERMAN_UNITS } from './study/german';
+import { JAPANESE_UNITS } from './study/japanese';
 import { VIDEOS } from './study/videos';
 
 /**
@@ -14,7 +18,10 @@ import { VIDEOS } from './study/videos';
  *
  * To add a video: list it in study/videos.ts, then put its id in the sub-topic in study/<exam>.ts.
  */
-export const STUDY: Partial<Record<ExamId, StudyUnits>> = { gmat: GMAT_UNITS, gre: GRE_UNITS, dmat: DMAT_UNITS, sat: SAT_UNITS, act: ACT_UNITS };
+export const STUDY: Partial<Record<ExamId, StudyUnits>> = {
+  gmat: GMAT_UNITS, gre: GRE_UNITS, dmat: DMAT_UNITS, sat: SAT_UNITS, act: ACT_UNITS,
+  ielts: IELTS_UNITS, toefl: TOEFL_UNITS, german: GERMAN_UNITS, japanese: JAPANESE_UNITS,
+};
 
 const EMPTY_TITLE: Record<LessonType, string> = { concept: 'The idea explained', practice: 'Worked questions', revision: 'Quick recap' };
 

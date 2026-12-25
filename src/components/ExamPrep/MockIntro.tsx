@@ -41,6 +41,8 @@ export default function MockIntro({ exam, mock, error, onStart }: Props) {
   const [agreed, setAgreed] = useState(false);
   const ready = checks.every((c) => c.status !== 'fail');
 
+  const oneWay = mock.sections.find((s) => s.oneWay);
+
   const swap = (i: number, by: number) => {
     const next = [...order];
     [next[i], next[i + by]] = [next[i + by], next[i]];
@@ -107,6 +109,7 @@ export default function MockIntro({ exam, mock, error, onStart }: Props) {
               {mock.navigation === 'forward'
                 ? `You must answer each question to move on. At the end of a section you can review it and change up to ${mock.editLimit} answers.`
                 : 'You can skip questions, mark them and return to them until the section ends.'}
+              {oneWay && ` In ${oneWay.name}, you cannot go back.`}
             </li>
             <li>When time runs out, the section closes and your answers are kept.</li>
           </ul>

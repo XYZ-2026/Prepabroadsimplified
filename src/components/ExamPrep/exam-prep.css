@@ -1,6 +1,6 @@
 /* /exam-prep: prep kit pages (ep-) and the mock test window (mt-). Tokens come from globals.css. */
 
-.ep, .mt-page, .mt-window, .mt-overlay { font-family: 'DM Sans', sans-serif; color: var(--ink); }
+.ep, .mt-page, .mt-window, .mt-overlay { font-family: 'DM Sans', 'Yu Gothic UI', 'Hiragino Sans', 'Noto Sans JP', 'Noto Sans CJK JP', Meiryo, sans-serif; color: var(--ink); }
 .ep *, .mt-page *, .mt-window *, .mt-overlay * { box-sizing: border-box; }
 .ep button, .mt-page button, .mt-window button, .mt-overlay button { font: inherit; color: inherit; cursor: pointer; }
 .ep :is(h1, h2, h3, p, ul, ol, fieldset), .mt-page :is(h1, h2, h3, p, ul, ol), .mt-window :is(h1, p, ul, ol), .mt-overlay :is(h1, p) { margin: 0; padding: 0; }

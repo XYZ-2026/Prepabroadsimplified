@@ -152,6 +152,188 @@ const ACT_SCIENCE: Question[] = [
   { id: 'as5', kind: 'single', topic: 'Testing a claim', ...YEAST, stem: 'A student claims that yeast always makes more gas as it gets warmer. Do the results support this?', options: ['Yes, gas rose at every step', 'Yes, because warm yeast is more active', 'No, because gas fell above 35 °C', 'No, because gas was the same at every temperature'], answer: '2', explain: 'Gas fell from 41 to 38 and then to 4 mL as the temperature rose further.' },
 ];
 
+const IELTS_LISTENING: Question[] = [
+  {
+    id: 'il1', topic: 'Corrections and distractors', kind: 'single', stem: 'What time will the visitor arrive?',
+    audio: { lang: 'en-GB', lines: [{ who: 'Guide', text: 'The first tour of the glass museum leaves at ten fifteen.' }, { who: 'Visitor', text: 'My train gets in at ten twenty, so I would miss it. Is there one at eleven?' }, { who: 'Guide', text: 'Not quite. The next one is at eleven thirty, but please be here ten minutes before it starts.' }, { who: 'Visitor', text: 'Fine, I will be there at eleven twenty.' }] },
+    options: ['10:15', '10:20', '11:20', '11:30'], answer: '2',
+    explain: 'The tour starts at 11:30, but the visitor will come ten minutes early, at 11:20.',
+  },
+  {
+    id: 'il2', topic: 'Form completion', kind: 'single', stem: 'Complete the form with no more than two words. Items to bring: ______',
+    audio: { lang: 'en-GB', lines: [{ who: 'Organiser', text: 'Welcome to the Saturday pottery class. The clay and tools are all here, and we lend you an apron. Your hands will get dirty, so please bring a small towel. Lunch is included in the price.' }] },
+    options: ['an apron', 'clay tools', 'small towel', 'packed lunch'], answer: '2',
+    explain: 'Only the towel has to be brought. The rest is provided.',
+  },
+  {
+    id: 'il3', topic: 'Plans and maps', kind: 'single', stem: 'Where is the bicycle repair shop?',
+    audio: { lang: 'en-GB', lines: [{ who: 'Speaker', text: 'Come in through the main gate and the library is straight ahead of you. Turn left at the library and walk past the café. The bicycle repair shop is the next building after the café, opposite the sports hall.' }] },
+    options: ['Between the main gate and the library', 'Just past the café, facing the sports hall', 'Inside the sports hall', 'To the right of the library'], answer: '1',
+    explain: 'It is the next building after the café, and opposite means facing.',
+  },
+  {
+    id: 'il4', topic: 'Multiple choice', kind: 'single', stem: 'Why did the two students change their survey?',
+    audio: { lang: 'en-GB', lines: [{ who: 'Maya', text: 'I liked our first survey. People said the questions were interesting.' }, { who: 'Tom', text: 'They did, but hardly anyone reached the last page. It took fifteen minutes.' }, { who: 'Maya', text: 'True. The new one has only eight questions, and nearly everybody finishes it.' }] },
+    options: ['The questions were dull.', 'It took too long to complete.', 'It was too expensive to print.', 'Their teacher rejected it.'], answer: '1',
+    explain: 'Few people finished because it took fifteen minutes. The questions themselves were liked.',
+  },
+  {
+    id: 'il5', topic: 'Following a talk', kind: 'single', stem: 'According to the lecturer, what is the main benefit of green roofs in cities?',
+    audio: { lang: 'en-GB', lines: [{ who: 'Lecturer', text: 'Green roofs are often praised for their looks, and residents do enjoy them. They also attract some insects, although fewer than people hope. For city engineers, however, the real value lies elsewhere. During heavy rain, the soil holds back water that would otherwise rush into the drains all at once, and that lowers the risk of flooding.' }] },
+    options: ['They look attractive.', 'They bring back many insects.', 'They slow the flow of rainwater.', 'They are cheap to build.'], answer: '2',
+    explain: '“However, the real value lies elsewhere” signals the main point: the soil holds back rainwater.',
+  },
+];
+
+const ICE = [
+  'For most of the nineteenth century, ice was a crop. Each winter, workers in cold regions cut blocks from frozen lakes, packed them in sawdust and stored them in thick-walled ice houses. Some of this ice travelled remarkable distances. Ships carried it from the north-east of the United States to the Caribbean and as far as India, where it arrived smaller but still solid.',
+  'The trade depended less on cold than on insulation. Early shippers lost most of their cargo because they stacked the blocks loosely. Once they began cutting blocks to one regular size, the pieces fitted tightly together, and less surface was open to the air. Sawdust, a waste product that timber mills were glad to give away, filled the remaining gaps.',
+  'Cheap ice changed what people ate. Fish could be sent inland, and butter could be sold in summer. Doctors in hot cities asked for ice to treat fevers. Demand grew so quickly that warm winters, which ruined the harvest, caused public alarm.',
+  'Machines that made ice existed by the middle of the century, but they were costly and unreliable, and many customers did not trust their product. Natural ice kept its place until lakes near growing towns became polluted. By then, factory ice was both cheaper and cleaner, and the harvest faded within a generation.',
+];
+const TFN = ['True', 'False', 'Not given'];
+
+const IELTS_READING: Question[] = [
+  { id: 'ir1', topic: 'True, false, not given', kind: 'single', passage: ICE, stem: 'Ice shipped to India had completely melted by the time it arrived.', options: TFN, answer: '1', explain: 'It arrived “smaller but still solid”, so the statement is contradicted.' },
+  { id: 'ir2', topic: 'True, false, not given', kind: 'single', passage: ICE, stem: 'Timber mills charged ice merchants a high price for sawdust.', options: TFN, answer: '1', explain: 'The mills were “glad to give away” the sawdust.' },
+  { id: 'ir3', topic: 'True, false, not given', kind: 'single', passage: ICE, stem: 'Ice workers earned more in winter than farm workers did.', options: TFN, answer: '2', explain: 'The text says nothing about pay.' },
+  { id: 'ir4', topic: 'Matching headings', kind: 'single', passage: ICE, stem: 'Which heading fits the second paragraph best?', options: ['A new source of cold', 'How the cargo was kept from melting', 'The dangers of long voyages', 'Why timber mills closed'], answer: '1', explain: 'The paragraph is about tight blocks and sawdust, both of which kept the ice from melting.' },
+  { id: 'ir5', topic: 'Sentence completion', kind: 'single', passage: ICE, stem: 'Complete the sentence with one word from the text. Cutting blocks to a regular size meant that less ______ met the air.', options: ['cargo', 'surface', 'sawdust', 'timber'], answer: '1', explain: 'The text says “less surface was open to the air”.' },
+  { id: 'ir6', topic: 'Multiple choice', kind: 'single', passage: ICE, stem: 'Why did customers at first avoid factory-made ice?', options: ['It was dirty.', 'It melted faster.', 'It cost more and they were not sure of it.', 'It was sold only in cold regions.'], answer: '2', explain: 'The machines were costly and many customers did not trust the product.' },
+  { id: 'ir7', topic: 'Multiple choice', kind: 'single', passage: ICE, stem: 'What finally ended the trade in natural ice?', options: ['A series of warm winters', 'Dirty lakes, together with cheaper factory ice', 'A shortage of sawdust', 'New laws on shipping'], answer: '1', explain: 'The last paragraph names polluted lakes and factory ice that was cheaper and cleaner.' },
+];
+
+const IELTS_WRITING: Question[] = [
+  {
+    id: 'iw1', topic: 'Task 1', kind: 'essay', answer: '',
+    stem: 'The table shows how students at one college travelled to class in 2015 and 2025. Summarise the information by selecting and reporting the main features, and make comparisons where relevant. Write at least 150 words.',
+    table: { caption: 'Students by main way of travelling, per cent', head: ['Way of travelling', '2015', '2025'], rows: [['Bus', '42', '31'], ['Bicycle', '12', '29'], ['Car', '28', '16'], ['On foot', '18', '24']] },
+    explain: 'Check that you wrote an overview, such as the fall in bus and car travel against the rise in cycling. Every figure should match the table, and there should be no opinion or reasons of your own.',
+  },
+];
+
+const SEEDS = [
+  'Many plants depend on animals to carry their seeds, and fruit is the usual payment. Some plants, however, use ants. Their seeds have a small, fatty attachment that ants find attractive. Workers carry the whole seed to the nest, feed the fatty part to their young, and throw the hard seed away unharmed in an underground waste chamber.',
+  'This arrangement suits the plant for several reasons. The seed is hidden from mice, which would eat it. It is also protected from fire, a serious threat in dry regions. Finally, the waste chamber is rich in nutrients, so a young plant starts life in unusually good soil. What the seed does not gain is distance. Ants seldom carry seeds more than a few metres, so these plants spread slowly.',
+];
+const TOEFL_READING: Question[] = [
+  { id: 'tr1', topic: 'Read in Daily Life', kind: 'single', passage: ['To: All residents of Hart Hall', 'The laundry room will be closed on Thursday from 9 a.m. to 1 p.m. while two dryers are replaced. Machines in Reed Hall will be open to Hart residents during that time. Use your usual card. Please remove any clothes from the machines by Wednesday night.'], stem: 'What can Hart Hall residents do on Thursday morning?', options: ['Use the two new dryers', 'Wash clothes in Reed Hall', 'Collect a new laundry card', 'Leave clothes in the machines'], answer: '1', explain: 'The Reed Hall machines are open to Hart residents during the closure.' },
+  { id: 'tr2', topic: 'Read in Daily Life', kind: 'single', passage: ['To: All residents of Hart Hall', 'The laundry room will be closed on Thursday from 9 a.m. to 1 p.m. while two dryers are replaced. Machines in Reed Hall will be open to Hart residents during that time. Use your usual card. Please remove any clothes from the machines by Wednesday night.'], stem: 'Why is the room being closed?', options: ['To clean it', 'To repair a leak', 'To replace equipment', 'To change the card system'], answer: '2', explain: 'Two dryers are being replaced.' },
+  { id: 'tr3', topic: 'Main ideas and details', kind: 'single', passage: SEEDS, stem: 'What is the passage mainly about?', options: ['How ants build nests', 'Why some plants rely on ants to move their seeds', 'How fire damages dry regions', 'Why mice eat seeds'], answer: '1', explain: 'Both paragraphs explain the arrangement between ants and plants. The others are details or are not discussed.' },
+  { id: 'tr4', topic: 'Main ideas and details', kind: 'single', passage: SEEDS, stem: 'What do ants do with the hard part of the seed?', options: ['They eat it.', 'They feed it to their young.', 'They throw it away underground.', 'They carry it back to the plant.'], answer: '2', explain: 'They throw the hard seed away unharmed in a waste chamber.' },
+  { id: 'tr5', topic: 'Vocabulary and inference', kind: 'single', passage: SEEDS, stem: 'The word “arrangement” in the second paragraph is closest in meaning to', options: ['decoration', 'relationship', 'argument', 'timetable'], answer: '1', explain: 'It refers to the way the plant and the ants work together.' },
+  { id: 'tr6', topic: 'Organisation and purpose', kind: 'single', passage: SEEDS, stem: 'Why does the author mention that ants carry seeds only a few metres?', options: ['To show a limit of the arrangement', 'To prove that ants are weak', 'To explain why mice find the seeds', 'To compare different kinds of ant'], answer: '0', explain: 'After three benefits, the author gives a drawback: the plants spread slowly.' },
+];
+
+const TOEFL_LISTENING: Question[] = [
+  { id: 'tl1', topic: 'Listen and Choose a Response', kind: 'single', stem: 'Choose the best reply.', audio: { lang: 'en-US', lines: [{ who: 'Speaker', text: 'Do you mind if I open the window for a while?' }] }, options: ['It opens at nine.', 'Not at all, it’s warm in here.', 'I closed my account.', 'Yes, I found the window seat.'], answer: '1', explain: '“Not at all” gives permission after “do you mind”.' },
+  { id: 'tl2', topic: 'Listen and Choose a Response', kind: 'single', stem: 'Choose the best reply.', audio: { lang: 'en-US', lines: [{ who: 'Speaker', text: 'Wasn’t the chemistry lab supposed to finish at four?' }] }, options: ['It ran over by half an hour.', 'I have four of them.', 'The lab is upstairs.', 'Chemistry is required.'], answer: '0', explain: 'It explains why the lab did not finish on time.' },
+  { id: 'tl3', topic: 'Conversations', kind: 'single', stem: 'What will the student probably do next?', audio: { lang: 'en-US', lines: [{ who: 'Student', text: 'Hi, I reserved a study room for two o’clock, but someone is already in it.' }, { who: 'Librarian', text: 'I’m sorry about that. Let me look. You booked room twelve, but on the third floor. This is the second floor.' }, { who: 'Student', text: 'Oh, that explains it. Is there an elevator?' }, { who: 'Librarian', text: 'It’s out of order today. The stairs are right behind you.' }] }, options: ['Book another time', 'Wait for the elevator', 'Walk up to the third floor', 'Ask the other person to leave'], answer: '2', explain: 'The room is on the third floor, and the elevator is out of order.' },
+  { id: 'tl4', topic: 'Announcements', kind: 'single', stem: 'What must students do by Friday?', audio: { lang: 'en-US', lines: [{ who: 'Professor', text: 'Before we start, a quick note about the field trip to the river. It is still planned for next Tuesday. The bus has only thirty seats, so please sign the list outside my office by Friday. You don’t need to pay anything, and boots will be provided.' }] }, options: ['Pay for the bus', 'Sign a list', 'Buy boots', 'Hand in a report'], answer: '1', explain: 'The professor asks them to sign the list by Friday. The trip is free and boots are provided.' },
+  { id: 'tl5', topic: 'Academic talks', kind: 'single', stem: 'What does the speaker say about how we judge time?', audio: { lang: 'en-US', lines: [{ who: 'Professor', text: 'Why does a holiday seem to fly by while it is happening, but feel long when we look back on it? One explanation is that we judge time in two different ways. In the moment, we notice time most when we are bored. Looking back, though, we judge by how many new memories we formed. A week full of new places leaves many memories, so it seems long afterward. An ordinary week leaves few, so it seems to have vanished.' }] }, options: ['We always judge it by counting hours.', 'Looking back, new memories make a period seem longer.', 'Boredom makes a week seem short at the time.', 'Holidays create few memories.'], answer: '1', explain: 'The speaker says that looking back, we judge by the number of new memories.' },
+];
+
+const TOEFL_WRITING: Question[] = [
+  { id: 'tw1', topic: 'Build a Sentence', kind: 'single', stem: '“I couldn’t find you after class.” Put the pieces in order: to / I / had / early / leave', options: ['I had to leave early.', 'I had early to leave.', 'I to leave had early.', 'Early I leave had to.'], answer: '0', explain: '“Had to” takes the base verb, and the time word comes last.' },
+  { id: 'tw2', topic: 'Build a Sentence', kind: 'single', stem: '“The museum was great.” Put the pieces in order: which / did / you / like / best / exhibit', options: ['Which did you exhibit like best?', 'Which exhibit did you like best?', 'Which exhibit you did like best?', 'Did you like which best exhibit?'], answer: '1', explain: '“Which” stands with its noun, then comes did, the subject and the verb.' },
+  { id: 'tw3', topic: 'Build a Sentence', kind: 'single', stem: '“Is Dana coming tonight?” Put the pieces in order: whether / she / I / know / is / don’t', options: ['I don’t know whether is she.', 'I don’t know whether she is.', 'Whether she is I don’t know she.', 'I know don’t whether she is.'], answer: '1', explain: 'After “whether” the subject comes before the verb.' },
+  { id: 'tw4', topic: 'Write an Email', kind: 'essay', answer: '', passage: ['You signed up for a weekend photography course at a community centre. The confirmation you received shows the wrong date, and you cannot attend on that date.', 'Write an email to Ms Ortega, who runs the course. In your email:', '1. Explain the problem.', '2. Say which date you signed up for.', '3. Ask her what she can do.'], stem: 'Write your email. In the real test you have 7 minutes.', explain: 'Check that you covered all three points, opened and closed politely, and kept one polite tone.' },
+  { id: 'tw5', topic: 'Write for an Academic Discussion', kind: 'essay', answer: '', passage: ['Professor: Many cities are thinking about closing their centres to private cars. Would this be a good change for the city you know best? Why or why not?', 'Lena: I support it. The air would be cleaner, and streets would be safer for children.', 'Omar: I am not sure. Older people and small shops depend on cars, and buses do not reach every area.'], stem: 'Add your post to the discussion. Write at least 100 words. In the real test you have 10 minutes.', explain: 'Check that your view is clear in the first sentence, that you gave a reason and an example, and that you added something Lena and Omar did not say.' },
+];
+
+const A1_LISTENING: Question[] = [
+  { id: 'gl1', topic: 'Time', kind: 'single', stem: 'Wann beginnt der Film?', audio: { lang: 'de-DE', slow: true, plays: 2, lines: [{ who: 'Frau', text: 'Kommst du heute mit ins Kino?' }, { who: 'Mann', text: 'Gern! Wann beginnt der Film?' }, { who: 'Frau', text: 'Um halb acht.' }] }, options: ['Um 7:30 Uhr', 'Um 8:00 Uhr', 'Um 8:30 Uhr'], answer: '0', explain: 'Halb acht is half way to eight, so 7:30 (19:30 in the evening).' },
+  { id: 'gl2', topic: 'Prices', kind: 'single', stem: 'Was kostet der Kuchen?', audio: { lang: 'de-DE', slow: true, plays: 2, lines: [{ who: 'Kunde', text: 'Einen Kaffee und ein Stück Kuchen, bitte.' }, { who: 'Verkäuferin', text: 'Der Kaffee kostet zwei Euro, der Kuchen drei Euro zwanzig.' }] }, options: ['2,00 €', '3,20 €', '5,20 €'], answer: '1', explain: 'Der Kuchen kostet drei Euro zwanzig. The coffee is 2 euros.' },
+  { id: 'gl3', topic: 'Announcements', kind: 'single', stem: 'Von welchem Gleis fährt der Zug?', audio: { lang: 'de-DE', slow: true, lines: [{ who: 'Durchsage', text: 'Achtung an Gleis vier. Der Zug nach Hamburg fährt heute von Gleis sechzehn.' }] }, options: ['Gleis 4', 'Gleis 6', 'Gleis 16'], answer: '2', explain: 'Heute von Gleis sechzehn: platform 16. Platform 4 is only where the announcement is made.' },
+  { id: 'gl4', topic: 'Phone messages', kind: 'single', stem: 'Was soll Paul mitbringen?', audio: { lang: 'de-DE', slow: true, plays: 2, lines: [{ who: 'Anna', text: 'Hallo Paul, hier ist Anna. Die Party ist am Samstag bei mir. Getränke habe ich schon. Kannst du bitte Brot mitbringen? Bis Samstag!' }] }, options: ['Getränke', 'Brot', 'Nichts'], answer: '1', explain: 'Anna has the drinks and asks Paul for bread (Brot).' },
+];
+const RF = ['Richtig', 'Falsch'];
+const A1_MAIL = ['Liebe Sara,', 'ich habe eine neue Wohnung! Sie ist klein, aber sehr schön. Sie hat zwei Zimmer und einen Balkon. Leider gibt es keinen Aufzug, und ich wohne im vierten Stock.', 'Am Sonntag koche ich für meine Freunde. Kommst du auch? Wir essen um 13 Uhr.', 'Viele Grüße', 'Miriam'];
+const A1_READING: Question[] = [
+  { id: 'gr1', topic: 'Emails', kind: 'single', passage: A1_MAIL, stem: 'Miriams Wohnung ist groß.', options: RF, answer: '1', explain: 'Sie ist klein, aber sehr schön.' },
+  { id: 'gr2', topic: 'Emails', kind: 'single', passage: A1_MAIL, stem: 'Miriam muss die Treppe nehmen.', options: RF, answer: '0', explain: 'Es gibt keinen Aufzug (no lift), so she has to take the stairs.' },
+  { id: 'gr3', topic: 'Emails', kind: 'single', passage: A1_MAIL, stem: 'Miriam lädt Sara zum Mittagessen ein.', options: RF, answer: '0', explain: 'She cooks on Sunday, they eat at 13:00, and she asks Sara to come.' },
+  { id: 'gr4', topic: 'Signs', kind: 'single', passage: ['An der Tür einer Arztpraxis:', 'Dr. Lang ist vom 3. bis 14. August im Urlaub. Bitte gehen Sie in dieser Zeit zu Frau Dr. Weiß, Gartenstraße 8.'], stem: 'Am 10. August können Sie zu Dr. Lang gehen.', options: RF, answer: '1', explain: 'Dr. Lang is on holiday from 3 to 14 August.' },
+];
+const A1_WRITING: Question[] = [
+  { id: 'gw1', topic: 'Short message', kind: 'essay', answer: '', stem: 'Sie möchten im Juli Berlin besuchen. Schreiben Sie an die Touristeninformation (etwa 30 Wörter): Warum schreiben Sie? Informationen über Museen? Hotel?', explain: 'Check that you wrote about all three points, began with “Sehr geehrte Damen und Herren”, used Sie and ended with “Mit freundlichen Grüßen”.' },
+];
+
+const B1_BLOG = [
+  'Seit einem Jahr arbeite ich drei Tage pro Woche zu Hause. Am Anfang war ich begeistert: kein voller Bus, keine Kantine, mehr Zeit zum Schlafen. Nach einigen Wochen merkte ich aber, dass mir etwas fehlte. Die kurzen Gespräche mit den Kollegen, über die ich mich früher manchmal geärgert hatte, waren plötzlich nicht mehr da.',
+  'Außerdem fiel es mir schwer, abends aufzuhören. Der Computer stand ja immer auf dem Küchentisch. Meine Schwester gab mir schließlich einen guten Rat: Seitdem gehe ich jeden Tag um 18 Uhr eine halbe Stunde spazieren, und danach bleibt der Computer aus.',
+  'Obwohl es also Nachteile gibt, möchte ich nicht zurück zu fünf Tagen im Büro. Zwei Tage reichen mir völlig.',
+];
+const B1_READING: Question[] = [
+  { id: 'gb1', topic: 'Blog post', kind: 'single', passage: B1_BLOG, stem: 'Der Autor fand die Arbeit zu Hause zuerst gut.', options: RF, answer: '0', explain: 'Am Anfang war er begeistert.' },
+  { id: 'gb2', topic: 'Blog post', kind: 'single', passage: B1_BLOG, stem: 'Er vermisst die Gespräche im Büro nicht.', options: RF, answer: '1', explain: 'Ihm fehlte etwas: die kurzen Gespräche mit den Kollegen.' },
+  { id: 'gb3', topic: 'Blog post', kind: 'single', passage: B1_BLOG, stem: 'Was hilft ihm, abends mit der Arbeit aufzuhören?', options: ['Ein Anruf bei seiner Schwester', 'Ein täglicher Spaziergang', 'Ein neuer Schreibtisch'], answer: '1', explain: 'Er geht um 18 Uhr spazieren, und danach bleibt der Computer aus. The sister only gave the advice.' },
+  { id: 'gb4', topic: 'Blog post', kind: 'single', passage: B1_BLOG, stem: 'Was möchte er in Zukunft?', options: ['Wieder jeden Tag ins Büro gehen', 'Nur noch zu Hause arbeiten', 'Weiter zwei Tage pro Woche ins Büro gehen'], answer: '2', explain: 'Zwei Tage im Büro reichen ihm völlig.' },
+  { id: 'gb5', topic: 'House rules', kind: 'single', passage: ['Hausordnung', 'Von 22 bis 6 Uhr ist Nachtruhe. Musik darf in dieser Zeit nur leise gehört werden. Fahrräder gehören in den Keller und nicht in den Hausflur. Wer eine Feier plant, muss die Nachbarn mindestens drei Tage vorher informieren.'], stem: 'Sie möchten am Samstag feiern. Was müssen Sie tun?', options: ['Um 22 Uhr aufhören', 'Spätestens am Mittwoch den Nachbarn Bescheid sagen', 'Den Vermieter fragen'], answer: '1', explain: 'Mindestens drei Tage vorher: for Saturday that is Wednesday at the latest.' },
+];
+const B1_LISTENING: Question[] = [
+  { id: 'gb6', topic: 'Announcements', kind: 'single', stem: 'Was sollen die Hörer heute machen?', audio: { lang: 'de-DE', plays: 2, lines: [{ who: 'Radio', text: 'Und nun zum Verkehr. Wegen eines Unfalls ist die Autobahn acht zwischen Ulm und Stuttgart gesperrt. Bitte fahren Sie nicht über die Dörfer, denn dort steht der Verkehr ebenfalls. Am besten nehmen Sie heute die Bahn.' }] }, options: ['Durch die Dörfer fahren', 'Mit dem Zug fahren', 'Auf der Autobahn warten'], answer: '1', explain: 'Am besten nehmen Sie heute die Bahn.' },
+  { id: 'gb7', topic: 'Phone messages', kind: 'single', stem: 'Warum ruft Frau Keller an?', audio: { lang: 'de-DE', plays: 2, lines: [{ who: 'Frau Keller', text: 'Guten Tag, Herr Sommer, hier ist Keller von der Sprachschule. Ihr Kurs am Dienstag findet statt, aber nicht in Raum fünf. Wir haben zu viele Teilnehmer. Kommen Sie bitte in den großen Saal im Erdgeschoss.' }] }, options: ['Der Kurs fällt aus.', 'Der Kurs ist an einem anderen Tag.', 'Der Kurs ist in einem anderen Raum.'], answer: '2', explain: 'Der Kurs findet statt, aber im großen Saal.' },
+  { id: 'gb8', topic: 'Conversation', kind: 'single', stem: 'Jonas hat seine neue Stelle durch einen Freund gefunden.', audio: { lang: 'de-DE', lines: [{ who: 'Lea', text: 'Jonas, wie hast du denn so schnell eine neue Stelle gefunden? Im Internet?' }, { who: 'Jonas', text: 'Da habe ich lange gesucht, aber ohne Erfolg. Dann hat mir ein Freund aus dem Sportverein erzählt, dass seine Firma jemanden sucht.' }] }, options: RF, answer: '0', explain: 'Ein Freund aus dem Sportverein hat ihm von der Stelle erzählt.' },
+  { id: 'gb9', topic: 'Discussion', kind: 'single', stem: 'Wer sagt das? Kinder sollten in der Schule kochen lernen.', audio: { lang: 'de-DE', plays: 2, lines: [{ who: 'Moderatorin', text: 'Frau Brandt, Herr Yilmaz, sollen Kinder in der Schule kochen lernen?' }, { who: 'Frau Brandt', text: 'Die Idee klingt nett, aber der Stundenplan ist schon voll. Das ist eine Aufgabe der Eltern.' }, { who: 'Herr Yilmaz', text: 'Viele Eltern haben dafür keine Zeit. Gerade deshalb gehört es in den Unterricht.' }] }, options: ['Moderatorin', 'Frau Brandt', 'Herr Yilmaz'], answer: '2', explain: 'Er sagt, es gehört in den Unterricht. Frau Brandt sees it as the parents’ job.' },
+];
+const B1_WRITING: Question[] = [
+  { id: 'gb10', topic: 'Online discussion', kind: 'essay', answer: '', passage: ['Sie haben im Internet einen Artikel zum Thema „Handys am Esstisch“ gelesen. Im Gästebuch steht diese Meinung:', 'Bei uns liegt das Handy immer neben dem Teller. Ich finde das normal, denn so verpasst man nichts.'], stem: 'Schreiben Sie Ihre Meinung (etwa 80 Wörter).', explain: 'Check that you said what you think, gave at least one reason and one example, joined your sentences with words such as weil or trotzdem, and put the verb in the right place.' },
+];
+
+const N5_VOCAB: Question[] = [
+  { id: 'jv1', topic: 'Reading kanji', kind: 'single', stem: '「山」の よみかたは どれですか。', options: ['かわ', 'やま', 'そら', 'いぬ'], answer: '1', explain: '山 is やま (yama), mountain.' },
+  { id: 'jv2', topic: 'Reading kanji', kind: 'single', stem: 'わたしは 学生です。「学生」の よみかたは どれですか。', options: ['がっこう', 'せんせい', 'がくせい', 'だいがく'], answer: '2', explain: '学生 is がくせい (gakusei), student.' },
+  { id: 'jv3', topic: 'Writing', kind: 'single', stem: 'きょうは てれびを みました。「てれび」は かたかなで どう かきますか。', options: ['テレビ', 'テルビ', 'チレビ', 'テレピ'], answer: '0', explain: 'テ te, レ re, ビ bi.' },
+  { id: 'jv4', topic: 'Choosing a word', kind: 'single', stem: 'あついですね。まどを（　）ください。', options: ['しめて', 'あけて', 'つけて', 'たべて'], answer: '1', explain: 'It is hot, so “please open (あけて, akete) the window”.' },
+  { id: 'jv5', topic: 'Counters', kind: 'single', stem: 'きってを 三（　）ください。', options: ['ぼん', 'さつ', 'まい', 'にん'], answer: '2', explain: 'Stamps are flat, so they take まい (mai).' },
+  { id: 'jv6', topic: 'Same meaning', kind: 'single', stem: '「この へやは くらいです」と おなじ いみは どれですか。', options: ['この へやは あかるくないです', 'この へやは ひろくないです', 'この へやは しずかじゃないです', 'この へやは あたらしくないです'], answer: '0', explain: 'くらい (kurai) is dark, which is the same as not bright (あかるくない, akarukunai).' },
+];
+const N5_NOTE = ['マリアさんへ', 'あした、いっしょに ひるごはんを たべませんか。 12時に えきの まえで あいましょう。 あめの 日は、えきの 中の きっさてんで まっています。', 'ゆき'];
+const N5_GRAMMAR: Question[] = [
+  { id: 'jg1', topic: 'Particles', kind: 'single', stem: 'まいにち バス（　）がっこうへ いきます。', options: ['を', 'で', 'が', 'も'], answer: '1', explain: 'で (de) marks the means of travel.' },
+  { id: 'jg2', topic: 'Particles', kind: 'single', stem: 'つくえの 上に かばん（　）あります。', options: ['が', 'を', 'で', 'へ'], answer: '0', explain: 'The thing that exists takes が (ga) before あります.' },
+  { id: 'jg3', topic: 'Past tense', kind: 'single', stem: 'きのうは とても（　）。', options: ['さむいです', 'さむかったです', 'さむいでした', 'さむくないです'], answer: '1', explain: 'きのう is yesterday, and the past of さむい is さむかった.' },
+  { id: 'jg4', topic: 'Te-form', kind: 'single', stem: 'ここに なまえを（　）ください。', options: ['かきて', 'かって', 'かいて', 'かくて'], answer: '2', explain: 'かく (kaku) changes く to いて: かいて (kaite).' },
+  { id: 'jg5', topic: 'Star question', kind: 'single', stem: 'あの ＿ ＿ ★ ＿ は だれですか。★に はいる ものは どれですか。', options: ['ひと', 'あかい', 'ぼうし', 'を かぶった'], answer: '3', explain: 'あの あかい ぼうし を かぶった ひとは だれですか: who is that person in the red hat? The star falls on を かぶった.' },
+  { id: 'jg6', topic: 'Reading a note', kind: 'single', passage: N5_NOTE, stem: 'あしたは あめです。マリアさんは どこへ いきますか。', options: ['えきの まえ', 'えきの 中の きっさてん', 'ゆきさんの うち', 'がっこう'], answer: '1', explain: 'On a rainy day Yuki waits in the café inside the station.' },
+  { id: 'jg7', topic: 'Reading a note', kind: 'single', passage: N5_NOTE, stem: 'ふたりは あした なにを しますか。', options: ['ばんごはんを つくります', 'ひるごはんを たべます', 'でんしゃに のります', 'かいものを します'], answer: '1', explain: 'Yuki asks Maria to have lunch (ひるごはん, hirugohan).' },
+];
+const N5_LISTENING: Question[] = [
+  { id: 'jl1', topic: 'Key detail', kind: 'single', stem: 'ふたりは なんじに あいますか。', audio: { lang: 'ja-JP', slow: true, lines: [{ who: 'おんなのひと', text: 'あした、三時に会いましょうか。' }, { who: 'おとこのひと', text: 'すみません、三時は仕事があります。四時はどうですか。' }, { who: 'おんなのひと', text: 'はい、いいですよ。' }] }, options: ['2じ', '3じ', '4じ', '5じ'], answer: '2', explain: 'He works at three, so they agree on four (四時, yo-ji).' },
+  { id: 'jl2', topic: 'What to do', kind: 'single', stem: 'おとこのひとは なにを かいますか。', audio: { lang: 'ja-JP', slow: true, lines: [{ who: 'おんなのひと', text: 'スーパーで卵と牛乳を買ってください。' }, { who: 'おとこのひと', text: '卵はうちにありますよ。' }, { who: 'おんなのひと', text: 'あ、そうですか。じゃあ、牛乳だけお願いします。' }] }, options: ['たまご', 'ぎゅうにゅう', 'たまごと ぎゅうにゅう', 'パン'], answer: '1', explain: '牛乳だけ (gyūnyū dake) is only milk, since there are eggs at home.' },
+  { id: 'jl3', topic: 'What to say', kind: 'single', stem: 'ともだちの うちに はいります。なんと いいますか。', options: ['いってきます', 'おじゃまします', 'ただいま', 'いただきます'], answer: '1', explain: 'おじゃまします (ojama shimasu) is said when you enter someone else’s home.' },
+  { id: 'jl4', topic: 'Quick reply', kind: 'single', stem: 'いちばん いい こたえは どれですか。', audio: { lang: 'ja-JP', slow: true, lines: [{ who: 'おとこのひと', text: 'お国はどちらですか。' }] }, options: ['インドです', 'あちらです', '二十さいです', 'はい、どうぞ'], answer: '0', explain: 'お国はどちら (o-kuni wa dochira) asks politely which country you are from.' },
+];
+
+const N3_VOCAB: Question[] = [
+  { id: 'jm1', topic: 'Reading kanji', kind: 'single', stem: '来月、国際会議に参加する予定です。「参加」の読み方はどれですか。', options: ['さんか', 'ついか', 'ぞうか', 'さんかい'], answer: '0', explain: '参加 is さんか, taking part.' },
+  { id: 'jm2', topic: 'Choosing kanji', kind: 'single', stem: 'もう少しここで「まって」ください。正しい漢字はどれですか。', options: ['持って', '待って', '特って', '時って'], answer: '1', explain: '待つ is to wait. 持つ is to hold.' },
+  { id: 'jm3', topic: 'Choosing a word', kind: 'single', stem: '駅で（　）高校時代の友だちに会って、びっくりした。', options: ['なるべく', 'ぐうぜん', 'かならず', 'そろそろ'], answer: '1', explain: 'ぐうぜん is by chance, which fits the surprise.' },
+  { id: 'jm4', topic: 'Same meaning', kind: 'single', stem: '「この問題は単純だ」に一番近い意味はどれですか。', options: ['むずかしい', 'かんたんだ', 'おもしろい', 'あたらしい'], answer: '1', explain: '単純（たんじゅん）is simple.' },
+  { id: 'jm5', topic: 'Correct use', kind: 'single', stem: '「あきらめる」の使い方として一番よいものはどれですか。', options: ['雨なので、今日のハイキングはあきらめた。', '電気をあきらめてから出かけた。', '友だちに本をあきらめてもらった。', '毎朝六時にあきらめる。'], answer: '0', explain: 'あきらめる is to give up an idea or plan.' },
+];
+const N3_TEXT = [
+  '私の町には、だれでも自由に本を置いたり、持って帰ったりできる小さな本箱がある。駅前の花屋の主人が始めたものだ。最初は「本がなくなるだけだ」と言う人が多かった。',
+  'ところが、一年たった今、本は減るどころか、箱に入りきらないほど増えている。主人によると、本を持って帰った人の多くが、次に来るとき、自分の読み終わった本を置いていくのだそうだ。',
+  'この本箱がうまくいっているのは、規則が厳しいからではない。むしろ、規則がほとんどないからではないだろうか。信じてもらえると、人はそれにこたえたくなるものだと思う。',
+];
+const N3_GRAMMAR: Question[] = [
+  { id: 'jn1', topic: 'You ni and tame ni', kind: 'single', stem: '約束を忘れない（　）、手帳に書いておいた。', options: ['ために', 'ように', 'のに', 'ことに'], answer: '1', explain: 'A negative purpose takes ように.' },
+  { id: 'jn2', topic: 'Causative-passive', kind: 'single', stem: '子どものころ、母に毎日ピアノを（　）。私はいやだった。', options: ['練習させた', '練習させられた', '練習してくれた', '練習してもらった'], answer: '1', explain: 'I was made to practise against my wishes, so the causative-passive is right.' },
+  { id: 'jn3', topic: 'Point of view', kind: 'single', stem: '私（　）、この写真は何よりも大切なものだ。', options: ['について', 'に対して', 'にとって', 'によって'], answer: '2', explain: 'にとって gives the point of view of a person.' },
+  { id: 'jn4', topic: 'Respectful language', kind: 'single', stem: '社長は何時ごろ（　）か。', options: ['まいります', 'いらっしゃいます', 'おります', 'いただきます'], answer: '1', explain: 'The president does the action, so the respectful いらっしゃる is needed.' },
+  { id: 'jn5', topic: 'Reading', kind: 'single', passage: N3_TEXT, stem: '本が増えたのはなぜですか。', options: ['花屋の主人が本を買っているから', '持って帰った人が自分の本を置いていくから', '図書館が本を送っているから', 'だれも本を持って帰らないから'], answer: '1', explain: 'The second paragraph says that many people who took a book later leave one of their own.' },
+  { id: 'jn6', topic: 'Reading', kind: 'single', passage: N3_TEXT, stem: '最初、町の人の多くはどう考えていましたか。', options: ['本はなくなってしまう', '本はすぐに増える', '規則を厳しくするべきだ', '花屋はやめるべきだ'], answer: '0', explain: '「本がなくなるだけだ」と言う人が多かった.' },
+  { id: 'jn7', topic: 'Reading', kind: 'single', passage: N3_TEXT, stem: '筆者が一番言いたいことは何ですか。', options: ['本は花屋で売るべきだ', '規則は厳しいほうがいい', '人は信じられると、それにこたえようとする', '本を読む人が減っている'], answer: '2', explain: 'The last sentence gives the writer’s main point about trust.' },
+];
+const N3_LISTENING: Question[] = [
+  { id: 'jo1', topic: 'What to do', kind: 'single', stem: '女の人はこのあとまず何をしますか。', audio: { lang: 'ja-JP', lines: [{ who: '男の人', text: '田中さん、会議の資料、もうコピーした？' }, { who: '女の人', text: 'いえ、これからです。' }, { who: '男の人', text: '実は三ページ目の数字が間違っているんだ。直してからコピーしてくれる？部屋の予約は僕がしておくから。' }, { who: '女の人', text: 'はい、わかりました。' }] }, options: ['資料をコピーする', '数字を直す', '部屋を予約する', '会議に出る'], answer: '1', explain: '直してからコピーして: first correct the figures, then copy.' },
+  { id: 'jo2', topic: 'Key points', kind: 'single', stem: '男の人はどうして引っ越しますか。', audio: { lang: 'ja-JP', lines: [{ who: '女の人', text: '引っ越すんだって？今の部屋、狭いの？' }, { who: '男の人', text: 'いや、広さは十分だし、家賃も安いんだけどね。隣で工事が始まって、うるさくて眠れないんだ。' }] }, options: ['部屋が狭いから', '家賃が高いから', '工事がうるさいから', '会社が遠いから'], answer: '2', explain: 'The room and the rent are fine. The building work next door keeps him awake.' },
+  { id: 'jo3', topic: 'Main idea', kind: 'single', stem: '女の人は何について話していますか。', audio: { lang: 'ja-JP', lines: [{ who: '女の人', text: '私は毎朝、起きたらすぐに窓を開けて、五分だけ体を動かします。前は長い運動をしようとして、いつも三日でやめていました。短くしたら、もう二年続いています。続けたいなら、小さく始めるのがいいと思います。' }] }, options: ['朝ごはんの作り方', '習慣を続けるコツ', '窓の選び方', '病気の治し方'], answer: '1', explain: 'Her message is that a habit lasts if you start small.' },
+  { id: 'jo4', topic: 'Quick reply', kind: 'single', stem: '一番よい返事はどれですか。', audio: { lang: 'ja-JP', lines: [{ who: '男の人', text: 'この荷物、運ぶのを手伝っていただけませんか。' }] }, options: ['ええ、いいですよ', 'いいえ、いただきません', 'どういたしまして'], answer: '0', explain: 'It is a polite request for help, so the reply accepts it.' },
+];
+
 const TRIAL = {
   passage: ['A field trial compared drip and sprinkler irrigation on matched plots over three seasons. Water productivity, in kilograms of grain per cubic metre of water, equals yield in tonnes per hectare × 100 ÷ water applied in millimetres.'],
   table: {
@@ -253,6 +435,78 @@ export const MOCKS: MockTest[] = [
       { id: 'math', name: 'Math', minutes: 7, calculator: true, directions: 'Choose the best of the four answers. You can use the on-screen calculator. No formulas are given.', questions: ACT_MATH },
       { id: 'reading', name: 'Reading', minutes: 6, calculator: false, directions: 'All questions use the same passage. Answer from the passage only.', questions: ACT_READING },
       { id: 'science', name: 'Science', minutes: 5, calculator: false, directions: 'All questions use the same experiments. No calculator in this section.', questions: ACT_SCIENCE },
+    ],
+  },
+  {
+    id: 'short-1',
+    examId: 'ielts',
+    name: 'IELTS short mock 1',
+    summary: 'Listening, a reading passage and writing task 1, at the real pace. Speaking is not included.',
+    navigation: 'free',
+    sections: [
+      { id: 'listening', name: 'Listening', minutes: 6, calculator: false, directions: 'Each question has its own short recording, which plays once. Read the question before you press play. The voices are made by your browser, so turn your sound on.', questions: IELTS_LISTENING },
+      { id: 'reading', name: 'Reading', minutes: 10, calculator: false, directions: 'All questions use the same passage. Answer from the passage only.', questions: IELTS_READING },
+      { id: 'writing', name: 'Writing', minutes: 20, calculator: false, directions: 'Write a report on the table. Writing is saved for you to read back, but it is not marked.', questions: IELTS_WRITING },
+    ],
+  },
+  {
+    id: 'short-1',
+    examId: 'toefl',
+    name: 'TOEFL short mock 1',
+    summary: 'Reading, listening and writing in the 2026 format. It does not adapt, and speaking and Complete the Words are not included.',
+    navigation: 'free',
+    sections: [
+      { id: 'reading', name: 'Reading', minutes: 6, calculator: false, directions: 'Read each text and choose the best answer.', questions: TOEFL_READING },
+      { id: 'listening', name: 'Listening', minutes: 5, calculator: false, oneWay: true, directions: 'Each recording plays once, and you cannot go back to a question. The voices are made by your browser, so turn your sound on.', questions: TOEFL_LISTENING },
+      { id: 'writing', name: 'Writing', minutes: 20, calculator: false, directions: 'Three sentences to build, then an email and a discussion post. The email and the post are saved for you to read back, but they are not marked.', questions: TOEFL_WRITING },
+    ],
+  },
+  {
+    id: 'a1-1',
+    examId: 'german',
+    name: 'German A1 short mock 1',
+    summary: 'Listening, reading and a short message in the style of Start Deutsch 1. Speaking is not included.',
+    navigation: 'free',
+    sections: [
+      { id: 'listening', name: 'Hören (listening)', minutes: 5, calculator: false, directions: 'Read each question, then play the recording. The voices are made by your browser, so turn your sound on.', questions: A1_LISTENING },
+      { id: 'reading', name: 'Lesen (reading)', minutes: 6, calculator: false, directions: 'Decide whether each sentence is right (richtig) or wrong (falsch).', questions: A1_READING },
+      { id: 'writing', name: 'Schreiben (writing)', minutes: 10, calculator: false, directions: 'Write a short message that covers all three points. It is not marked.', questions: A1_WRITING },
+    ],
+  },
+  {
+    id: 'b1-1',
+    examId: 'german',
+    name: 'German B1 short mock 1',
+    summary: 'Reading, listening and an opinion text in the style of the Goethe-Zertifikat B1. Speaking is not included.',
+    navigation: 'free',
+    sections: [
+      { id: 'reading', name: 'Lesen (reading)', minutes: 11, calculator: false, directions: 'Answer from the texts only.', questions: B1_READING },
+      { id: 'listening', name: 'Hören (listening)', minutes: 6, calculator: false, directions: 'Some recordings play twice and some only once. The voices are made by your browser, so turn your sound on.', questions: B1_LISTENING },
+      { id: 'writing', name: 'Schreiben (writing)', minutes: 25, calculator: false, directions: 'Write your opinion for an online discussion. It is not marked.', questions: B1_WRITING },
+    ],
+  },
+  {
+    id: 'n5-1',
+    examId: 'japanese',
+    name: 'Japanese N5 short mock 1',
+    summary: 'Vocabulary, grammar, reading and listening at N5 level, all in Japanese script.',
+    navigation: 'free',
+    sections: [
+      { id: 'vocab', name: 'Vocabulary', minutes: 6, calculator: false, directions: 'Choose the best answer for each question.', questions: N5_VOCAB },
+      { id: 'grammar', name: 'Grammar and reading', minutes: 9, calculator: false, directions: 'Fill the gaps, then answer two questions on a note.', questions: N5_GRAMMAR },
+      { id: 'listening', name: 'Listening', minutes: 5, calculator: false, directions: 'Each recording plays once. One question has no recording. The voices are made by your browser, so turn your sound on.', questions: N5_LISTENING },
+    ],
+  },
+  {
+    id: 'n3-1',
+    examId: 'japanese',
+    name: 'Japanese N3 short mock 1',
+    summary: 'Vocabulary, grammar, a reading passage and listening at N3 level.',
+    navigation: 'free',
+    sections: [
+      { id: 'vocab', name: 'Vocabulary', minutes: 5, calculator: false, directions: 'Choose the best answer for each question.', questions: N3_VOCAB },
+      { id: 'grammar', name: 'Grammar and reading', minutes: 13, calculator: false, directions: 'Fill the gaps, then answer three questions on one text.', questions: N3_GRAMMAR },
+      { id: 'listening', name: 'Listening', minutes: 6, calculator: false, directions: 'Each recording plays once. The voices are made by your browser, so turn your sound on.', questions: N3_LISTENING },
     ],
   },
 ];

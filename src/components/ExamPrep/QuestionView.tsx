@@ -1,6 +1,7 @@
 'use client';
 
 import type { Frame, Question } from '@/content/examPrep/types';
+import { Transcript } from './Recording';
 
 const FILL = { circle: '#1258DE', square: '#171822', triangle: '#C2570C' };
 
@@ -23,10 +24,11 @@ function Grid({ frame, label }: { frame: Frame; label: string }) {
 }
 
 /** Text, table or chart that a question refers to. */
-export function Source({ q }: { q: Question }) {
+export function Source({ q, transcript }: { q: Question; transcript?: boolean }) {
   const max = q.bars ? Math.max(...q.bars.items.map((b) => b.value)) : 1;
   return (
     <>
+      {transcript && q.audio && <Transcript audio={q.audio} />}
       {q.passage?.map((p) => <p key={p.slice(0, 40)}>{p}</p>)}
       {q.table && (
         <div className="mt-table">
@@ -61,7 +63,7 @@ export function Source({ q }: { q: Question }) {
   );
 }
 
-export const hasSource = (q: Question) => !!(q.passage || q.table || q.bars);
+export const hasSource = (q: Question) => !!(q.audio || q.passage || q.table || q.bars);
 
 interface Props {
   q: Question;
@@ -167,7 +169,7 @@ export default function QuestionView({ q, value, onChange, graded }: Props) {
           <p className="mt-essay-read">{value || 'You did not write anything.'}</p>
         ) : (
           <label className="mt-essay">
-            <span>Your essay</span>
+            <span>Your answer</span>
             <textarea value={value} spellCheck={false} autoCorrect="off" disabled={locked} onChange={(e) => onChange?.(e.target.value)} />
             <span aria-live="off">{value.trim() ? value.trim().split(/\s+/).length : 0} words</span>
           </label>

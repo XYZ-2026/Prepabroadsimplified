@@ -162,7 +162,7 @@ test('Ctrl K search opens a sub-topic in another exam', async ({ page }) => {
 
 test('phones see the kit but cannot start a mock', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  for (const path of ['/exam-prep', ...EXAMS.map((e) => `/exam-prep/${e.id}`), '/exam-prep/gre/quant', '/exam-prep/dmat/academic?lesson=vectors-revision', '/exam-prep/gre/mock/short-1']) {
+  for (const path of ['/exam-prep', ...EXAMS.map((e) => `/exam-prep/${e.id}`), '/exam-prep/gre/quant', '/exam-prep/dmat/academic?lesson=vectors-revision', '/exam-prep/german/a1?lesson=numbers-revision', '/exam-prep/japanese/n4?lesson=conditionals-revision', '/exam-prep/gre/mock/short-1']) {
     await page.goto(path);
     await expect(page.locator('h1').first()).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), path).toBeLessThanOrEqual(0);
@@ -185,4 +185,69 @@ test('ACT mock: four sections in order, a break after math, and full marks for t
     if (i === 1) await page.getByRole('button', { name: /break/i }).click();
   }
   await expect(page.getByRole('heading', { level: 1 })).toContainText('22 of 22 correct');
+});
+
+/** Replaces the browser's voices, so the tests do not depend on what is installed. */
+const fakeVoices = (page: Page, langs: string[]) =>
+  page.addInitScript((list) => {
+    const said: string[] = [];
+    Object.assign(window, { said });
+    Object.defineProperty(window, 'SpeechSynthesisUtterance', { value: class { onend?: () => void; constructor(public text: string) {} } });
+    Object.defineProperty(window, 'speechSynthesis', {
+      value: {
+        getVoices: () => list.map((lang) => ({ lang, name: lang })),
+        addEventListener() {}, removeEventListener() {}, cancel() {},
+        speak(u: { text: string; onend?: () => void }) { said.push(u.text); setTimeout(() => u.onend?.(), 150); },
+      },
+    });
+  }, langs);
+
+test('recordings have a script', () => {
+  const heard = MOCKS.flatMap((m) => m.sections.flatMap((s) => s.questions)).filter((q) => q.audio);
+  expect(heard.length).toBeGreaterThan(20);
+  for (const q of heard) {
+    expect(new Set(q.audio!.lines.map((l) => l.text)).size, q.id).toBe(q.audio!.lines.length);
+    expect(q.passage, q.id).toBeUndefined();
+  }
+});
+
+for (const [examId, id] of [['ielts', 'short-1'], ['toefl', 'short-1'], ['german', 'a1-1'], ['german', 'b1-1'], ['japanese', 'n5-1'], ['japanese', 'n3-1']]) {
+  test(`${examId} ${id}: plays the recordings and gives full marks for the right answers`, async ({ page }) => {
+    const mock = MOCKS.find((m) => m.examId === examId && m.id === id)!;
+    await fakeVoices(page, ['en-GB', 'en_US', 'de-DE', 'ja-JP']);
+    await begin(page, `/exam-prep/${examId}/mock/${id}`);
+    let marked = 0;
+    for (const [i, section] of mock.sections.entries()) {
+      if (i > 0) await page.getByRole('button', { name: 'Start section' }).click();
+      await expect(page.getByRole('button', { name: 'All questions' })).toHaveCount(section.oneWay || section.questions.length === 1 ? 0 : 1);
+      for (const [n, q] of section.questions.entries()) {
+        await expect(page.getByText(q.stem, { exact: true })).toBeVisible();
+        if (q.audio) {
+          await expect(page.getByText(q.audio.lines[0].text)).toHaveCount(0);
+          for (let k = 0; k < (q.audio.plays ?? 1); k++) await page.getByRole('button', { name: /^Play/ }).click();
+          await expect(page.getByText('You have used every play.')).toBeVisible();
+          await expect(page.getByRole('button', { name: 'Play again' })).toBeDisabled();
+        }
+        if (q.kind === 'essay') await page.getByRole('textbox').fill('Test answer');
+        else {
+          marked++;
+          await page.getByRole('radio').nth(Number(q.answer)).check();
+        }
+        const last = n === section.questions.length - 1;
+        await page.getByRole('button', { name: !last ? 'Next' : section.oneWay ? 'End section' : 'Review section', exact: true }).click();
+      }
+      if (!section.oneWay) await page.getByRole('button', { name: /^(End section|Finish test)$/ }).click();
+    }
+    await expect(page.getByRole('heading', { level: 1 })).toContainText(`${marked} of ${marked} correct`);
+    // The script is shown with the answers.
+    const q = mock.sections.flatMap((s) => s.questions).find((x) => x.audio)!;
+    await expect(page.getByText(q.audio!.lines[0].text)).toHaveCount(1);
+  });
+}
+
+test('without a voice for the language, the script is shown', async ({ page }) => {
+  await fakeVoices(page, ['en-GB']);
+  await begin(page, '/exam-prep/german/mock/a1-1');
+  await expect(page.getByText('This browser has no German voice')).toBeVisible();
+  await expect(page.getByText('Kommst du heute mit ins Kino?')).toBeVisible();
 });

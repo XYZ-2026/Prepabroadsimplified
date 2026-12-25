@@ -92,7 +92,7 @@ export default function MockResults({ exam, mock, run, onRetake }: { exam: Exam;
                       <strong data-verdict={verdict}>{verdict}</strong>
                     </summary>
                     <div className="mt-answer">
-                      {hasSource(q) && <div className="mt-answer-source"><Source q={q} /></div>}
+                      {hasSource(q) && <div className="mt-answer-source"><Source q={q} transcript /></div>}
                       <QuestionView q={q} value={value ?? ''} graded />
                       <p className="mt-explain"><strong>{q.kind === 'essay' ? 'Reading it back' : 'Why'}</strong> {q.explain}</p>
                     </div>

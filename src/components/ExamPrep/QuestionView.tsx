@@ -1,25 +1,117 @@
 'use client';
 
-import type { Frame, Question } from '@/content/examPrep/types';
+import { useState } from 'react';
+import type { DataTable, FigureColour, FigureShape, Frame, Plot, Question } from '@/content/examPrep/types';
 import { Transcript } from './Recording';
 
-const FILL = { circle: '#1258DE', square: '#171822', triangle: '#C2570C' };
+const FILL: Record<FigureColour, string> = { blue: '#1258DE', black: '#171822', orange: '#E07A1F', green: '#1E8E4E', yellow: '#F5CF3D', white: '#FFFFFF' };
+/** Outlines around the point 0, 0. */
+const PATH: Record<Exclude<FigureShape, 'circle'>, string> = {
+  square: 'M-6-6H6V6H-6Z',
+  diamond: 'M0-7.5L7.5 0L0 7.5L-7.5 0Z',
+  hexagon: 'M-3.8-6.5H3.8L7.5 0L3.8 6.5H-3.8L-7.5 0Z',
+  triangle: 'M0-7L6.5 6H-6.5Z',
+  arrow: 'M0-7.5L7 0H3V7H-3V0H-7Z',
+  flag: 'M-4-7.5H-1.5L6.5-3L-1.5 1.5V7.5H-4Z',
+};
+const POINTS = ['up', 'right', 'down', 'left'];
 
 function Grid({ frame, label }: { frame: Frame; label: string }) {
+  const words = frame.map((t) => `${t.colour} ${t.shape}${t.turn === undefined ? '' : ` pointing ${POINTS[t.turn]}`} in row ${Math.floor(t.cell / 4) + 1}, column ${(t.cell % 4) + 1}`);
   return (
-    <svg className="mt-grid" viewBox="0 0 84 84" role="img" aria-label={`${label}: ${frame.map((t) => `${t.shape} in row ${Math.floor(t.cell / 4) + 1}, column ${(t.cell % 4) + 1}`).join('; ')}`}>
+    <svg className="mt-grid" viewBox="0 0 84 84" role="img" aria-label={`${label}: ${words.join('; ')}`}>
       <rect x="2" y="2" width="80" height="80" fill="#fff" stroke="#5B6275" strokeWidth="1.5" />
       {[1, 2, 3].map((n) => (
         <path key={n} d={`M${2 + n * 20} 2V82M2 ${2 + n * 20}H82`} stroke="#B9C2D6" />
       ))}
       {frame.map((t) => {
-        const x = 12 + (t.cell % 4) * 20;
-        const y = 12 + Math.floor(t.cell / 4) * 20;
-        if (t.shape === 'circle') return <circle key={t.shape} cx={x} cy={y} r="6.5" fill={FILL.circle} />;
-        if (t.shape === 'square') return <rect key={t.shape} x={x - 6} y={y - 6} width="12" height="12" fill={FILL.square} />;
-        return <path key={t.shape} d={`M${x} ${y - 7}L${x + 7} ${y + 6}H${x - 7}Z`} fill={FILL.triangle} />;
+        const look = { fill: FILL[t.colour], stroke: '#171822', strokeWidth: 1.2, transform: `translate(${12 + (t.cell % 4) * 20} ${12 + Math.floor(t.cell / 4) * 20}) rotate(${(t.turn ?? 0) * 90})` };
+        return t.shape === 'circle' ? <circle key={t.shape} r="6.5" {...look} /> : <path key={t.shape} d={PATH[t.shape]} {...look} />;
       })}
     </svg>
+  );
+}
+
+const number = (cell: string) => Number(cell.replace(/[^\d.−-]/g, '').replace('−', '-'));
+
+function Table({ table }: { table: DataTable }) {
+  const [by, setBy] = useState(0);
+  const rows = by ? [...table.rows].sort((a, b) => number(a[by]) - number(b[by])) : table.rows;
+  return (
+    <div className="mt-table">
+      {table.sortable && (
+        <label className="mt-sort">
+          Sort by
+          <select value={by} onChange={(e) => setBy(Number(e.target.value))}>
+            {table.head.map((h, i) => <option key={h} value={i}>{h}</option>)}
+          </select>
+        </label>
+      )}
+      <table>
+        <caption>{table.caption}</caption>
+        <thead>
+          <tr>{table.head.map((h) => <th key={h} scope="col">{h}</th>)}</tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row[0]}>{row.map((c, i) => (i ? <td key={i}>{c}</td> : <th key={i} scope="row">{c}</th>))}</tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+const LINES = [{ stroke: '#1258DE' }, { stroke: '#C2570C', strokeDasharray: '7 5' }, { stroke: '#1E8E4E', strokeDasharray: '2 5' }];
+
+function Chart({ plot }: { plot: Plot }) {
+  const xs = plot.labels ? plot.labels.map((_, i) => i) : plot.xTicks ?? [];
+  const [x0, x1] = plot.labels ? [-0.3, xs.length - 0.7] : [xs[0], xs[xs.length - 1]];
+  const [y0, y1] = [plot.yTicks[0], plot.yTicks[plot.yTicks.length - 1]];
+  const px = (n: number) => 52 + ((n - x0) / (x1 - x0)) * 414;
+  const py = (n: number) => 250 - ((n - y0) / (y1 - y0)) * 236;
+  const words = plot.series.map((s) => `${s.name}: ${s.points.map(([x, y]) => `${plot.labels?.[x] ?? x}, ${y}`).join('; ')}`).join('. ');
+  return (
+    <figure className="mt-plot">
+      <figcaption>{plot.caption}</figcaption>
+      {plot.series.length > 1 && (
+        <ul>
+          {plot.series.map((s, i) => (
+            <li key={s.name}><svg width="34" height="10" aria-hidden="true"><path d="M0 5H34" strokeWidth="3" {...LINES[i]} /></svg>{s.name}</li>
+          ))}
+        </ul>
+      )}
+      <svg viewBox="0 0 480 304" role="img" aria-label={`${plot.x} against ${plot.y}. ${words}`}>
+        {plot.yTicks.map((t) => (
+          <g key={t}><path d={`M52 ${py(t)}H466`} stroke="#D5DBE8" /><text x="44" y={py(t) + 5} textAnchor="end">{t.toLocaleString('en-US')}</text></g>
+        ))}
+        {xs.map((t, i) => (
+          <g key={t}>{!plot.labels && <path d={`M${px(t)} 14V250`} stroke="#D5DBE8" />}<text x={px(t)} y="270" textAnchor="middle">{plot.labels?.[i] ?? t}</text></g>
+        ))}
+        <path d="M52 14V250H466" fill="none" stroke="#5B6275" />
+        <text x="259" y="296" textAnchor="middle">{plot.x}</text>
+        {plot.series.map((s, i) => (
+          <g key={s.name}>
+            {!plot.scatter && <path d={`M${s.points.map(([x, y]) => `${px(x)} ${py(y)}`).join('L')}`} fill="none" strokeWidth="2.5" {...LINES[i]} />}
+            {(plot.scatter || plot.labels) && s.points.map(([x, y]) => <circle key={`${x}-${y}`} cx={px(x)} cy={py(y)} r="4.5" fill={LINES[i].stroke} />)}
+          </g>
+        ))}
+      </svg>
+      <p>Vertical axis: {plot.y}</p>
+    </figure>
+  );
+}
+
+function Tabs({ tabs }: { tabs: NonNullable<Question['tabs']> }) {
+  const [open, setOpen] = useState(0);
+  return (
+    <>
+      <div className="mt-tabs" role="group" aria-label="Sources">
+        {tabs.map((t, i) => <button key={t.name} type="button" aria-pressed={i === open} onClick={() => setOpen(i)}>{t.name}</button>)}
+      </div>
+      {tabs[open].passage?.map((p) => <p key={p.slice(0, 40)}>{p}</p>)}
+      {tabs[open].table && <Table table={tabs[open].table} />}
+    </>
   );
 }
 
@@ -30,21 +122,9 @@ export function Source({ q, transcript }: { q: Question; transcript?: boolean })
     <>
       {transcript && q.audio && <Transcript audio={q.audio} />}
       {q.passage?.map((p) => <p key={p.slice(0, 40)}>{p}</p>)}
-      {q.table && (
-        <div className="mt-table">
-          <table>
-            <caption>{q.table.caption}</caption>
-            <thead>
-              <tr>{q.table.head.map((h) => <th key={h} scope="col">{h}</th>)}</tr>
-            </thead>
-            <tbody>
-              {q.table.rows.map((row) => (
-                <tr key={row[0]}>{row.map((c, i) => (i ? <td key={i}>{c}</td> : <th key={i} scope="row">{c}</th>))}</tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+      {q.tabs && <Tabs tabs={q.tabs} />}
+      {q.table && <Table table={q.table} />}
+      {q.plot && <Chart plot={q.plot} />}
       {q.bars && (
         <figure className="mt-bars">
           <figcaption>{q.bars.caption}</figcaption>
@@ -63,7 +143,7 @@ export function Source({ q, transcript }: { q: Question; transcript?: boolean })
   );
 }
 
-export const hasSource = (q: Question) => !!(q.audio || q.passage || q.table || q.bars);
+export const hasSource = (q: Question) => !!(q.audio || q.passage || q.table || q.bars || q.plot || q.tabs);
 
 interface Props {
   q: Question;
@@ -99,6 +179,23 @@ export default function QuestionView({ q, value, onChange, graded }: Props) {
     </label>
   );
 
+  /** Answers made of several values, joined with "|". */
+  const slots = value.split('|');
+  const count = q.kind === 'letters' ? q.letters.length : q.kind === 'parts' ? q.parts.length : 2;
+  const setSlot = (p: number, v: string) => onChange?.(Array.from({ length: count }, (_, n) => (n === p ? v : slots[n] ?? '')).join('|'));
+  const partState = (p: number, i: number) => (!graded ? undefined : q.answer.split('|')[p] === String(i) ? 'right' : slots[p] === String(i) ? 'wrong' : undefined);
+  const partNote = (p: number, i: number) => {
+    const s = partState(p, i);
+    return s && <em>{s === 'wrong' ? 'Your answer' : slots[p] === String(i) ? 'Correct, your answer' : 'Correct answer'}</em>;
+  };
+  const partOption = (p: number, i: number, body: React.ReactNode) => (
+    <label key={i} className="mt-option" data-state={partState(p, i)}>
+      <input type="radio" name={`${q.id}-${p}`} checked={slots[p] === String(i)} disabled={locked} onChange={() => setSlot(p, String(i))} />
+      <span>{body}</span>
+      {partNote(p, i)}
+    </label>
+  );
+
   return (
     <div className="mt-question">
       <p className="mt-stem" id={`${q.id}-stem`}>{q.stem}</p>
@@ -106,10 +203,45 @@ export default function QuestionView({ q, value, onChange, graded }: Props) {
       {q.kind === 'figure' && (
         <>
           <div className="mt-frames">{q.frames.map((f, i) => <Grid key={i} frame={f} label={`Grid ${i + 1}`} />)}</div>
-          <div className="mt-options mt-options--figures" role="radiogroup" aria-labelledby={`${q.id}-stem`}>
-            {q.optionFrames.map((pair, i) => option(i, <span className="mt-pair">{pair.map((f, n) => <Grid key={n} frame={f} label={`Option ${i + 1}, grid ${n + 6}`} />)}</span>))}
-          </div>
+          {q.choices.map((frames, p) => (
+            <fieldset key={p} className="mt-part">
+              <legend>Grid {q.frames.length + p + 1}</legend>
+              <div className="mt-options mt-options--figures">
+                {frames.map((f, i) => partOption(p, i, <Grid frame={f} label={`Choice ${i + 1}`} />))}
+              </div>
+            </fieldset>
+          ))}
         </>
+      )}
+
+      {q.kind === 'parts' && !q.grid && q.parts.map((part, p) => (
+        <fieldset key={part.label} className="mt-part">
+          <legend>{part.label}</legend>
+          <div className="mt-options mt-options--short">{part.options.map((o, i) => partOption(p, i, o))}</div>
+        </fieldset>
+      ))}
+
+      {q.kind === 'parts' && q.grid && (
+        <div className="mt-table mt-choose">
+          <table>
+            <thead><tr>{q.parts.map((part) => <th key={part.label} scope="col">{part.label}</th>)}<th scope="col">Option</th></tr></thead>
+            <tbody>
+              {q.parts[0].options.map((o, i) => (
+                <tr key={o}>
+                  {q.parts.map((part, p) => (
+                    <td key={part.label} data-state={partState(p, i)}>
+                      <label>
+                        <input type="radio" name={`${q.id}-${p}`} aria-label={`${part.label}: ${o}`} checked={slots[p] === String(i)} disabled={locked} onChange={() => setSlot(p, String(i))} />
+                        {partNote(p, i)}
+                      </label>
+                    </td>
+                  ))}
+                  <td>{o}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
 
       {q.kind === 'single' && q.latin && (
@@ -149,14 +281,9 @@ export default function QuestionView({ q, value, onChange, graded }: Props) {
                   inputMode="numeric"
                   autoComplete="off"
                   maxLength={2}
-                  value={value.split('|')[i] ?? ''}
+                  value={slots[i] ?? ''}
                   disabled={locked}
-                  onChange={(e) => {
-                    if (!/^\d*$/.test(e.target.value)) return;
-                    const parts = q.letters.map((_, n) => value.split('|')[n] ?? '');
-                    parts[i] = e.target.value;
-                    onChange?.(parts.join('|'));
-                  }}
+                  onChange={(e) => /^\d*$/.test(e.target.value) && setSlot(i, e.target.value)}
                 />
               </label>
             ))}

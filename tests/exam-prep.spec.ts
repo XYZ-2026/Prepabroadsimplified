@@ -4,6 +4,7 @@ import { EXAMS } from '../src/content/examPrep/exams';
 import { lessonsFor, STUDY } from '../src/content/examPrep/lessons';
 import { VIDEOS } from '../src/content/examPrep/study/videos';
 import { MOCKS } from '../src/content/examPrep/mocks';
+import type { Question } from '../src/content/examPrep/types';
 import { addIncident, beginSection, endSection, isAnswered, isCorrect, startRun, tick } from '../src/lib/mock-engine';
 
 test.beforeEach(({}, info) => {
@@ -18,8 +19,9 @@ test('every question is complete and its own answer is marked correct', () => {
       if (q.kind === 'essay') continue;
       expect(isAnswered(q, q.answer), q.id).toBe(true);
       expect(isCorrect(q, q.answer), q.id).toBe(true);
-      const count = 'options' in q ? q.options.length : q.kind === 'figure' ? q.optionFrames.length : 99;
-      if (q.kind !== 'letters' && q.kind !== 'numeric') for (const a of q.answer.split(',')) expect(Number(a), q.id).toBeLessThan(count);
+      const lists: unknown[][] = 'options' in q ? [q.options] : q.kind === 'figure' ? q.choices : q.kind === 'parts' ? q.parts.map((p) => p.options) : [];
+      for (const list of lists) expect(new Set(list.map((o) => JSON.stringify(o))).size, q.id).toBe(list.length);
+      if (lists.length) q.answer.split('|').forEach((slot, i) => { for (const a of slot.split(',')) expect(Number(a), q.id).toBeLessThan(lists[i].length); });
     }
   }
 });
@@ -258,3 +260,52 @@ test('without a voice for the language, the script is shown', async ({ page }) =
   await expect(page.getByText('This browser has no German voice')).toBeVisible();
   await expect(page.getByText('Kommst du heute mit ins Kino?')).toBeVisible();
 });
+
+test('full mocks have the real number of questions and minutes', () => {
+  const shape = (id: string) => MOCKS.find((m) => m.examId === id && m.id === 'full-1')!.sections.map((s) => `${s.questions.length}/${s.minutes}`);
+  const real = (id: string) => EXAMS.find((e) => e.id === id)!.pattern.filter((p) => !p.isBreak).map((p) => `${p.questions}/${p.minutes}`);
+  expect(shape('gmat')).toEqual(real('gmat'));
+  expect([...shape('gre')].sort()).toEqual([...real('gre')].sort());
+  expect(shape('dmat').slice(0, 3)).toEqual(real('dmat').slice(0, 3));
+  expect(shape('dmat')[3]).toBe('24/90');
+});
+
+const answerRight = async (page: Page, q: Question) => {
+  const body = page.locator('.mt-pane');
+  if (q.kind === 'essay') return body.getByRole('textbox').fill('A short answer');
+  if (q.kind === 'numeric') return body.getByRole('textbox').fill(q.answer);
+  if (q.kind === 'multi') {
+    for (const i of q.answer.split(',')) await body.getByRole('checkbox').nth(Number(i)).check();
+    return;
+  }
+  const slots = q.answer.split('|');
+  for (const [p, value] of slots.entries()) {
+    if (q.kind === 'letters') await body.getByRole('textbox').nth(p).fill(value);
+    else await body.locator(q.kind === 'single' ? 'input[type=radio]' : `input[name="${q.id}-${p}"]`).nth(Number(value)).check();
+  }
+};
+
+for (const [examId, width] of [['gmat', 1280], ['gre', 390], ['dmat', 390], ['gmat', 360]] as const) {
+  test(`${examId} full mock at ${width}px: every right answer scores and nothing is cut off`, async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width, height: 800 });
+    const mock = MOCKS.find((m) => m.examId === examId && m.id === 'full-1')!;
+    await begin(page, `/exam-prep/${examId}/mock/full-1`);
+    for (const [n, section] of mock.sections.entries()) {
+      if (n) {
+        if (mock.break && !mock.break.optional && mock.break.after.includes(n)) await page.getByRole('button', { name: 'End the break' }).click();
+        await page.getByRole('button', { name: 'Start section' }).click();
+      }
+      for (const [i, q] of section.questions.entries()) {
+        await answerRight(page, q);
+        // The chart, tables and options must fit the window. A wide table may scroll inside its own box.
+        expect(await page.evaluate(() => [...document.querySelectorAll('.mt-body, .mt-pane, .mt-source')].filter((e) => e.scrollWidth > e.clientWidth + 1).length), q.id).toBe(0);
+        await page.locator('.mt-bottom .mt-btn--main').click();
+        if (i < section.questions.length - 1) await expect(page.getByText(`Question ${i + 2} of ${section.questions.length}`)).toBeVisible();
+      }
+      await page.getByRole('button', { name: n < mock.sections.length - 1 ? 'End section' : 'Finish test' }).click();
+    }
+    const total = mock.sections.flatMap((s) => s.questions).filter((q) => q.kind !== 'essay').length;
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(`${total} of ${total} correct`);
+  });
+}

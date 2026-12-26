@@ -101,11 +101,14 @@ export function addIncident(mock: MockTest, run: Run, type: IncidentType, now: n
   return next.incidents.length >= MAX_INCIDENTS ? endRun(mock, next, 'incidents', now) : next;
 }
 
+/** How many values a "|" answer needs. */
+const slots = (q: Question) => (q.kind === 'letters' ? q.letters.length : q.kind === 'parts' ? q.parts.length : q.kind === 'figure' ? 2 : 0);
+
 /** True once a question has a complete answer. */
 export function isAnswered(q: Question, value: string | undefined): boolean {
   if (!value) return false;
   if (q.kind === 'multi') return q.pick ? value.split(',').length === q.pick : true;
-  if (q.kind === 'letters') return value.split('|').length === q.letters.length && value.split('|').every(Boolean);
+  if (slots(q)) return value.split('|').length === slots(q) && value.split('|').every(Boolean);
   return value.trim() !== '';
 }
 

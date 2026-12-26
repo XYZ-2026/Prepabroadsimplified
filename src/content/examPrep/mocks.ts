@@ -1,9 +1,12 @@
 import { figureSequences, latinSquares, mathEquations } from './generators';
-import type { MockTest, Question } from './types';
+import type { MockSection, MockTest, Question } from './types';
+import { DMAT_FULL_ACADEMIC } from './full/dmat';
+import { GMAT_FULL_DATA, GMAT_FULL_QUANT, GMAT_FULL_VERBAL, SUFFICIENCY } from './full/gmat';
+import { COMPARE, GRE_FULL_QUANT_1, GRE_FULL_QUANT_2, GRE_FULL_VERBAL_1, GRE_FULL_VERBAL_2, GRE_FULL_WRITING } from './full/gre';
 
 /**
- * Original practice questions. The short mocks keep each exam's rules and time per question,
- * with fewer questions. To add a full-length mock, add another entry with longer sections.
+ * Original practice questions. The full mocks match each exam's length and format. The short mocks keep
+ * the same rules and time per question, with fewer questions.
  *
  * The answers ship to the browser. Move marking to the server before a score counts for anything.
  */
@@ -12,16 +15,6 @@ const TREES = [
   'City planners often treat street trees as a uniform remedy for summer heat. Recent measurements complicate that view. In wide streets, a line of mature trees lowers daytime temperatures by shading pavement and releasing water vapour. In narrow streets flanked by tall buildings, however, the same trees can trap warm air after sunset, because dense crowns slow the breeze that would otherwise carry heat away. The buildings already supply shade by day, so the trees add little cooling when it is needed and some warming when it is not.',
   'None of this argues against planting. It argues against counting trees as the measure of success. A city that sets a target number of saplings will tend to plant where digging is easy, not where shade is scarce. A target stated in hours of pavement shade would direct the same budget toward wide, exposed streets, where residents gain most.',
 ];
-
-const SUFFICIENCY = [
-  'Statement (1) alone is sufficient, but statement (2) alone is not.',
-  'Statement (2) alone is sufficient, but statement (1) alone is not.',
-  'Both statements together are sufficient, but neither alone is.',
-  'Each statement alone is sufficient.',
-  'The statements together are not sufficient.',
-];
-
-const COMPARE = ['Quantity A is greater.', 'Quantity B is greater.', 'The two quantities are equal.', 'The relationship cannot be determined.'];
 
 const OFFERS = {
   caption: 'Applications and offers by programme',
@@ -352,15 +345,20 @@ const DMAT_ACADEMIC: Question[] = [
 ];
 
 const DMAT_DIRECTIONS = {
-  figures: 'Each shape moves in its own fixed way from grid to grid. A shape that leaves one edge comes back on the opposite edge. Choose the pair of grids that comes next.',
+  figures: 'Each shape moves in its own fixed way from grid to grid. It can move, turn or change colour. At an edge it bounces back or follows the border. Choose the fifth grid and the sixth grid separately.',
   equations: 'Each letter stands for a whole number from 1 to 20. Type the value of every letter. All of them must be right to score the question.',
   latin: 'Each letter from A to E appears once in every row and once in every column. Find the letter that replaces the question mark.',
 };
 
+/** Builds the questions on first use, so pages that only list mocks for other exams do not wait for them. */
+const lazy = (section: Omit<MockSection, 'questions'>, make: () => Question[]): MockSection => {
+  let made: Question[] | undefined;
+  return Object.defineProperty({ ...section } as MockSection, 'questions', { enumerable: true, get: () => (made ??= make()) });
+};
 const dmatCore = (prefix: string, count: number, minutes: number, seed: number) => [
-  { id: 'figures', name: 'Figure Sequences', minutes, calculator: false, directions: DMAT_DIRECTIONS.figures, questions: figureSequences(`${prefix}f`, count, seed) },
-  { id: 'equations', name: 'Mathematical Equations', minutes, calculator: false, directions: DMAT_DIRECTIONS.equations, questions: mathEquations(`${prefix}e`, count, seed + 1) },
-  { id: 'latin', name: 'Latin Squares', minutes, calculator: false, directions: DMAT_DIRECTIONS.latin, questions: latinSquares(`${prefix}l`, count, seed + 2) },
+  lazy({ id: 'figures', name: 'Figure Sequences', minutes, calculator: false, directions: DMAT_DIRECTIONS.figures }, () => figureSequences(`${prefix}f`, count, seed)),
+  lazy({ id: 'equations', name: 'Mathematical Equations', minutes, calculator: false, directions: DMAT_DIRECTIONS.equations }, () => mathEquations(`${prefix}e`, count, seed + 1)),
+  lazy({ id: 'latin', name: 'Latin Squares', minutes, calculator: false, directions: DMAT_DIRECTIONS.latin }, () => latinSquares(`${prefix}l`, count, seed + 2)),
 ];
 
 export const MOCKS: MockTest[] = [
@@ -380,6 +378,21 @@ export const MOCKS: MockTest[] = [
     ],
   },
   {
+    id: 'full-1',
+    examId: 'gmat',
+    name: 'GMAT full mock 1',
+    summary: 'The whole exam at real length: 64 questions in three 45-minute sections, with one optional 10-minute break.',
+    navigation: 'forward',
+    editLimit: 3,
+    chooseOrder: true,
+    break: { minutes: 10, after: [1, 2], optional: true },
+    sections: [
+      { id: 'quant', name: 'Quantitative Reasoning', minutes: 45, calculator: false, directions: 'Solve each problem and choose the best of the five answers. No calculator in this section.', questions: GMAT_FULL_QUANT },
+      { id: 'verbal', name: 'Verbal Reasoning', minutes: 45, calculator: false, directions: 'Four passages with 13 questions, and 10 short arguments. Answer from what the text says.', questions: GMAT_FULL_VERBAL },
+      { id: 'data', name: 'Data Insights', minutes: 45, calculator: true, directions: 'All five question types are here. When a question has several parts, every part must be right to score it. You can use the on-screen calculator.', questions: GMAT_FULL_DATA },
+    ],
+  },
+  {
     id: 'short-1',
     examId: 'gre',
     name: 'GRE short mock 1',
@@ -392,6 +405,20 @@ export const MOCKS: MockTest[] = [
     ],
   },
   {
+    id: 'full-1',
+    examId: 'gre',
+    name: 'GRE full mock 1',
+    summary: 'The whole exam at real length: the essay, then two verbal and two quantitative sections. The second section of each is harder.',
+    navigation: 'free',
+    sections: [
+      { id: 'writing', name: 'Analytical Writing', minutes: 30, calculator: false, directions: 'Write one essay in response to the statement. There is no spelling or grammar check. The essay is not marked, but you can read it back with your results.', questions: GRE_FULL_WRITING },
+      { id: 'verbal-1', name: 'Verbal Reasoning 1', minutes: 18, calculator: false, directions: 'When a question has several blanks or several answers, all of them must be right to score it. Round buttons take one choice and square boxes take several.', questions: GRE_FULL_VERBAL_1 },
+      { id: 'quant-1', name: 'Quantitative Reasoning 1', minutes: 21, calculator: true, directions: 'Questions include comparisons, typed answers, select all that apply and data from a table. You can use the on-screen calculator.', questions: GRE_FULL_QUANT_1 },
+      { id: 'verbal-2', name: 'Verbal Reasoning 2', minutes: 23, calculator: false, directions: 'The question types are the same as before, and the level is higher.', questions: GRE_FULL_VERBAL_2 },
+      { id: 'quant-2', name: 'Quantitative Reasoning 2', minutes: 26, calculator: true, directions: 'The question types are the same as before, and the level is higher. You can use the on-screen calculator.', questions: GRE_FULL_QUANT_2 },
+    ],
+  },
+  {
     id: 'short-1',
     examId: 'dmat',
     name: 'dMAT short mock 1',
@@ -401,6 +428,18 @@ export const MOCKS: MockTest[] = [
     sections: [
       ...dmatCore('ds', 5, 6.25, 1207),
       { id: 'academic', name: 'General Academic Module', minutes: 8, calculator: false, directions: 'All questions use the same short text and table. No calculator or written notes.', questions: DMAT_ACADEMIC },
+    ],
+  },
+  {
+    id: 'full-1',
+    examId: 'dmat',
+    name: 'dMAT full mock 1',
+    summary: 'The core module with 60 questions, the 30-minute break, then a 90-minute General Academic Module. The real number of questions in that module is not published. This mock has 24.',
+    navigation: 'free',
+    break: { minutes: 30, after: [3], optional: false },
+    sections: [
+      ...dmatCore('df', 20, 25, 8821),
+      { id: 'academic', name: 'General Academic Module', minutes: 90, calculator: false, directions: 'Four texts with six questions each. Every question has one right answer. No calculator or written notes.', questions: DMAT_FULL_ACADEMIC },
     ],
   },
   {

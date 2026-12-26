@@ -155,7 +155,7 @@ export default function SectionStudy({ exam, section, lessons, mocks }: { exam: 
           </nav>
           <section>
             <h2>{exam.name} mock tests</h2>
-            <p>Full screen and timed, on a laptop or desktop.</p>
+            <p>Full screen and timed, best on a laptop or desktop.</p>
             <ul className="ep-side-mocks">
               {mocks.map((m) => (
                 <li key={m.id}>

@@ -73,7 +73,7 @@ export default async function ExamKitPage({ params }: Props) {
 
         <section id="mock-tests" className="ep-wrap ep-section">
           <h2>Mock tests</h2>
-          <p>These run full screen on a laptop or desktop and record when you leave the window.</p>
+          <p>These run full screen and record when you leave the window. A laptop or desktop is closest to the real exam.</p>
           <MockList mocks={mocks} />
         </section>
       </main>

@@ -22,8 +22,8 @@ function useChecks(): { label: string; status: Status; note: string }[] {
   // Only Chromium browsers report a second display.
   const extended = (window.screen as Screen & { isExtended?: boolean }).isExtended;
   return [
-    { label: 'Full screen', status: canFill ? 'ok' : 'fail', note: canFill ? 'Your browser supports it.' : 'This browser cannot go full screen. Use Chrome, Edge or Firefox on a computer.' },
-    { label: 'Screen size', status: width >= 1000 ? 'ok' : 'fail', note: width >= 1000 ? 'Large enough for the test window.' : 'These exams are taken on a computer. Open this page on a laptop or desktop.' },
+    { label: 'Full screen', status: canFill ? 'ok' : 'fail', note: canFill ? 'Your browser supports it.' : 'This browser cannot go full screen, and iPhones do not allow it. Use a computer, a tablet or an Android phone.' },
+    { label: 'Screen size', status: width >= 1000 ? 'ok' : 'warn', note: width >= 1000 ? 'Large enough for the test window.' : 'You can take the test here, but the real exam is on a larger screen. Practise on a laptop or desktop when you can.' },
     { label: 'Displays', status: extended ? 'warn' : 'ok', note: extended ? 'A second display is connected. Unplug it, since clicking on it counts as leaving the test.' : 'Keep to one display during the test.' },
   ];
 }
@@ -85,7 +85,7 @@ export default function MockIntro({ exam, mock, error, onStart }: Props) {
             </p>
           )}
 
-          <h2>Your computer</h2>
+          <h2>Your device</h2>
           <ul className="mt-checks">
             {checks.map((c) => {
               const Icon = ICON[c.status];

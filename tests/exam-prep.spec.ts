@@ -160,15 +160,22 @@ test('Ctrl K search opens a sub-topic in another exam', async ({ page }) => {
   await expect(page.getByRole('status')).toContainText('4 of');
 });
 
-test('phones see the kit but cannot start a mock', async ({ page }) => {
+test('the kit fits a phone, and a mock can be taken on one', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   for (const path of ['/exam-prep', ...EXAMS.map((e) => `/exam-prep/${e.id}`), '/exam-prep/gre/quant', '/exam-prep/dmat/academic?lesson=vectors-revision', '/exam-prep/german/a1?lesson=numbers-revision', '/exam-prep/japanese/n4?lesson=conditionals-revision', '/exam-prep/gre/mock/short-1']) {
     await page.goto(path);
     await expect(page.locator('h1').first()).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), path).toBeLessThanOrEqual(0);
   }
-  await page.getByRole('checkbox').check();
-  await expect(page.getByRole('button', { name: 'Start in full screen' })).toBeDisabled();
+  // The exam picker must not widen the page: a phone would let the whole page slide sideways.
+  await page.goto('/exam-prep');
+  for (const button of await page.getByRole('group', { name: 'Exam' }).getByRole('button').all()) {
+    const box = (await button.boundingBox())!;
+    expect(box.x + box.width).toBeLessThanOrEqual(390);
+  }
+  await begin(page, '/exam-prep/gre/mock/short-1');
+  await page.getByRole('textbox').fill('A short answer');
+  await expect(page.getByRole('button', { name: 'Review section' })).toBeInViewport({ ratio: 1 });
 });
 
 test('ACT mock: four sections in order, a break after math, and full marks for the right answers', async ({ page }) => {

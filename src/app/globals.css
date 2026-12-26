@@ -190,6 +190,12 @@ ul, ol {
 }
 
 @layer base {
+  /* Preflight is off, so clear the browser's grey, bevelled button. Any class or rule overrides this. */
+  :where(button) {
+    border: 0 solid #E2E8F0;
+    background-color: transparent;
+  }
+
   h1, h2, h3, h4, h5, h6 {
     font-family: var(--font-heading);
     color: var(--text-heading);

@@ -494,7 +494,7 @@ export default function DeskReportDossier() {
                   Page {activePageIdx + 1} of {DOSSIER_PAGES.length} · Full report spans 56 diagnostic pages
                 </div>
 
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-3">
                   <Button
                     variant="primary"
                     size="sm"

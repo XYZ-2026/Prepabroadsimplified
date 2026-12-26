@@ -36,20 +36,20 @@ export default function ExamPrepPage() {
           <h2>Which exam do you need?</h2>
           <p>Start with your course. Many universities accept more than one, so check the entry page before you book.</p>
           <div className="ep-compare" tabIndex={0} role="region" aria-label="Exam comparison">
-            <table>
-              <thead>
-                <tr><th scope="col">Exam</th><th scope="col">Used for</th><th scope="col">Length</th><th scope="col">Score</th><th scope="col">Calculator</th><th scope="col">Moving between questions</th><td /></tr>
+            <table role="table">
+              <thead role="rowgroup">
+                <tr role="row"><th scope="col">Exam</th><th scope="col">Used for</th><th scope="col">Length</th><th scope="col">Score</th><th scope="col">Calculator</th><th scope="col">Moving between questions</th><td /></tr>
               </thead>
-              <tbody>
+              <tbody role="rowgroup">
                 {EXAMS.map((e) => (
-                  <tr key={e.id}>
-                    <th scope="row">{e.name}</th>
-                    <td>{e.usedFor}</td>
-                    <td>{e.totalTime}</td>
-                    <td>{e.score}</td>
-                    <td>{e.calculator}</td>
-                    <td>{e.moving}</td>
-                    <td><Link href={examUrl(e.id)} className="ep-link">{e.name} kit</Link></td>
+                  <tr key={e.id} role="row">
+                    <th scope="row" role="rowheader">{e.name}</th>
+                    <td role="cell" data-label="Used for">{e.usedFor}</td>
+                    <td role="cell" data-label="Length">{e.totalTime}</td>
+                    <td role="cell" data-label="Score">{e.score}</td>
+                    <td role="cell" data-label="Calculator">{e.calculator}</td>
+                    <td role="cell" data-label="Moving between questions">{e.moving}</td>
+                    <td role="cell"><Link href={examUrl(e.id)} className="ep-link">{e.name} kit</Link></td>
                   </tr>
                 ))}
               </tbody>
@@ -61,7 +61,7 @@ export default function ExamPrepPage() {
           <div className="ep-wrap ep-section ep-sim">
             <div>
               <h2>A mock that behaves like test day</h2>
-              <p>Take it on a laptop or desktop, in one sitting.</p>
+              <p>Take it in one sitting. A laptop or desktop is closest to the real exam.</p>
               <ul className="ep-sim-rules">
                 <li>The test fills your screen. Leave it three times and the test ends.</li>
                 <li>Each section has its own clock, and it keeps running if you step away.</li>

@@ -234,8 +234,8 @@ export default function MockRunner({ exam, mock }: { exam: Exam; mock: MockTest 
             <span>{mock.name}, section {run.pos + 1} of {run.order.length}</span>
           </div>
           {run.phase === 'section' && section.calculator && (
-            <button type="button" aria-pressed={calculator} onClick={() => setCalculator(!calculator)}>
-              <CalculatorIcon size={18} aria-hidden="true" /> Calculator
+            <button type="button" aria-label="Calculator" aria-pressed={calculator} onClick={() => setCalculator(!calculator)}>
+              <CalculatorIcon size={18} aria-hidden="true" /> <span className="mt-top-label">Calculator</span>
             </button>
           )}
           <button type="button" className="mt-time" data-low={(run.phase !== 'directions' && left < 60_000) || undefined} aria-label={showTime ? `Time left ${formatClock(left)}. Hide time` : 'Show time'} onClick={() => setShowTime(!showTime)}>

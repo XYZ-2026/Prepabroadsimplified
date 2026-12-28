@@ -288,9 +288,9 @@ export const PSYCHOMETRIC_CONTENT = {
   journey: {
     sectionHeadline: 'From first question to a clear plan',
     steps: [
-      { step: 1, title: 'Intake', line: 'Pick grade, board and subjects.', photo: null, photoAlt: '' },
+      { step: 1, title: 'Intake', line: 'Pick grade, board and subjects.', photo: '/images/psychometric/psy-11.webp', photoAlt: 'Mother and daughter filling in the intake form together on a laptop' },
       { step: 2, title: 'Assessment', line: '30 untimed modules, done online.', photo: '/images/psychometric/psy-06.webp', photoAlt: 'Student taking the assessment on a laptop' },
-      { step: 3, title: 'Analysis', line: 'We analyse the results.', photo: null, photoAlt: '' },
+      { step: 3, title: 'Analysis', line: 'We analyse the results.', photo: '/images/psychometric/psy-12.webp', photoAlt: 'Counsellor reviewing a student report with charts' },
       { step: 4, title: 'Report', line: 'A 56-page report plus a 15-page summary.', photo: '/images/psychometric/psy-07.webp', photoAlt: 'Family report with charts and stream rankings' },
       { step: 5, title: 'Counsellor session', line: 'Optional 45-minute Zoom call to plan next steps.', photo: '/images/psychometric/psy-08.webp', photoAlt: 'Parent and student talking with a counsellor' },
     ] as JourneyStep[],

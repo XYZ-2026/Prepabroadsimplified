@@ -84,7 +84,8 @@ export default function AssessmentJourneySection() {
                 <div className="flex-1 min-w-0 pt-1 lg:pt-0">
                   <span className="sr-only">Step {step.step}: </span>
                   <h3 className="text-[19px] font-bold text-ink m-0">{step.title}</h3>
-                  <p className="text-[16px] text-muted leading-snug mt-1 mb-0">{step.line}</p>
+                  {/* Two lines' height on desktop so every photo in the row starts at the same height. */}
+                  <p className="text-[16px] text-muted leading-snug mt-1 mb-0 lg:min-h-[2.75em]">{step.line}</p>
 
                   {step.photo && (
                     <div className="relative mt-4 overflow-hidden rounded-[20px] aspect-[16/10] bg-sky hidden sm:block">

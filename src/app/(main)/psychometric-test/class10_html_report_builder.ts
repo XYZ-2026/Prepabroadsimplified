@@ -17,6 +17,7 @@ import { getVariantConfig, REPORT_ORGANIZATION_IDENTITY } from './report-engine/
 import { resolveReportVariant } from './report-engine/adapters';
 import { validateAndDeduplicateRoadmaps } from './report-engine/unified-roadmap-engine';
 import { LOGO_BASE64 } from '@/lib/logo-base64';
+import { buildReportModules, aptitudeBandLabel, rankedAptitude, profileChecks, evidenceSignals, statusBadge, checksSummary } from './class10_report_modules';
 
 export const totalReportPages = 56;
 
@@ -78,18 +79,6 @@ export function formatParentChoiceLabel(val?: string | null): string {
   return map[val] || val.replace(/^budget_/, '').replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
 }
 
-function formatOrdinal(val: number | string): string {
-  const str = String(val || '').trim();
-  const num = typeof val === 'number' ? val : parseInt(str.replace(/\D/g, ''), 10);
-  if (isNaN(num)) return str;
-  const suffix = str.toLowerCase().includes('rank') ? ' Rank' : '';
-  const j = num % 10;
-  const k = num % 100;
-  if (j === 1 && k !== 11) return `${num}st${suffix}`;
-  if (j === 2 && k !== 12) return `${num}nd${suffix}`;
-  if (j === 3 && k !== 13) return `${num}rd${suffix}`;
-  return `${num}th${suffix}`;
-}
 
 export function buildUniversalExecutiveHTMLReport(data: UniversalReportData): string {
   return buildClass10ExecutiveHTMLReport(
@@ -120,19 +109,19 @@ export function buildClass10ExecutiveHTMLReport(
   const rawRid = student.reportId || `${variantConfig.reportIdPrefix}-${(student.name || 'CAND').replace(/[^a-zA-Z0-9]/g, '').slice(0, 4).toUpperCase() || '1001'}`;
   const rid = rawRid.toUpperCase().replace(/^AS([-_])/i, 'CL$1');
   const date = formatReportDate(student.date);
-  const aptOverall = scores.aptitude?.overall || 82;
+  const aptOverall = scores.aptitude?.overall ?? 0;
   const topCareer = scores.careerFitment?.[0]?.name || (variant === 'senior' ? 'Computer Science & AI Engineering' : variant === 'junior' ? 'Foundational STEM & Analytics' : 'STEM & Data Science Specialist');
-  const topFitScore = scores.careerFitment?.[0]?.score || 95;
+  const topFitScore = scores.careerFitment?.[0]?.score ?? 0;
 
-  const oSc = scores.personality?.openness || 75;
-  const cSc = scores.personality?.conscientiousness || 76;
-  const eSc = scores.personality?.extraversion || 68;
-  const aSc = scores.personality?.agreeableness || 74;
-  const esSc = scores.personality?.emotionalStability || 70;
-  const reasSc = scores.aptitude?.reasoning || 80;
-  const numSc = scores.aptitude?.numerical || 78;
-  const verbalSc = scores.aptitude?.verbal || 75;
-  const spatSc = scores.aptitude?.spatial || 74;
+  const oSc = scores.personality?.openness ?? 0;
+  const cSc = scores.personality?.conscientiousness ?? 0;
+  const eSc = scores.personality?.extraversion ?? 0;
+  const aSc = scores.personality?.agreeableness ?? 0;
+  const esSc = scores.personality?.emotionalStability ?? 0;
+  const reasSc = scores.aptitude?.reasoning ?? 0;
+  const numSc = scores.aptitude?.numerical ?? 0;
+  const verbalSc = scores.aptitude?.verbal ?? 0;
+  const spatSc = scores.aptitude?.spatial ?? 0;
   const confidenceSignal = Math.round(0.45 * cSc + 0.35 * esSc + 0.20 * aptOverall);
 
   const topVarkCode = scores.topVark || 'V';
@@ -165,7 +154,6 @@ export function buildClass10ExecutiveHTMLReport(
   const riasec1Score = riasecMap[riasec1Code] ?? Math.round(reasSc * 0.95);
   const riasec2Score = riasecMap[riasec2Code] ?? Math.round(riasec1Score * 0.88);
   const riasec3Score = riasecMap[riasec3Code] ?? Math.round(riasec1Score * 0.78);
-  const riasecScore = riasec1Score;
 
   // Normalized VARK distribution (guaranteed 100% sum)
   const vRaw = scores.vark?.V ?? (topVarkCode === 'V' ? 35 : 22);
@@ -184,949 +172,24 @@ export function buildClass10ExecutiveHTMLReport(
     : topVarkCode === 'K'
     ? 'Primary Kinesthetic preference. Integrate real-world lab simulations, practical exercises, and interactive trial-error testing to master core concepts.'
     : 'Primary Visual preference. Use visual flowcharts, dual-coding diagrams, and color-coded note hierarchies to double retention.';
-  const synergyScore = Math.round(0.35 * aptOverall + 0.35 * cSc + 0.30 * topFitScore);
 
-  // MBTI Derived Metrics (Grounded in actual scores)
-  const siSc = Math.min(99, Math.round(spatSc * 0.95 + 4));
-  const seSc = Math.min(99, Math.max(30, Math.round(spatSc * 0.85 + (eSc > 60 ? 6 : -2))));
-  const isSensingBalanced = Math.abs(siSc - seSc) <= 6;
-  const siDominant = siSc > seSc;
-
-  const niSc = Math.min(99, Math.round(oSc * 0.95 + 4));
-  const neSc = Math.min(99, Math.max(30, Math.round(oSc * 0.85 + (eSc > 60 ? 6 : -4))));
-  const isIntuitionBalanced = Math.abs(niSc - neSc) <= 6;
-  const niDominant = niSc > neSc;
-
-  const teSc = Math.min(99, Math.round(reasSc * 0.92 + 6));
-  const tiSc = Math.min(99, Math.round(reasSc * 0.90 + 4));
-  const feSc = Math.max(30, Math.min(99, Math.round(aSc * 0.90 + (eSc > 60 ? 6 : -2))));
-  const fiSc = Math.max(30, Math.min(99, Math.round(aSc * 0.92 + (oSc > 60 ? 4 : -2))));
-  const tAvg = Math.round((teSc + tiSc) / 2);
-  const fAvg = Math.round((feSc + fiSc) / 2);
-  const isTfBalanced = Math.abs(tAvg - fAvg) <= 6;
-  const tDominant = tAvg > fAvg;
-
-  const mbtiSensingArchetype = isSensingBalanced
-    ? "Balanced Sensing Integrator (Si/Se)"
-    : siDominant
-    ? "Introverted Sensing (Si) Grounding"
-    : "Extraverted Sensing (Se) Explorer";
-
-  const mbtiSensingSummary = isSensingBalanced
-    ? "Your Sensing cognitive preference maintains an equilibrium between internal procedural precedent (Si) and real-time empirical engagement (Se), enabling flexible situational adaptation."
-    : siDominant
-    ? "Your Sensing function relies on Introverted Sensing (Si) as a stabilizing secondary filter. You compare active inputs against historical precedent, empirical data archives, and established operating procedures."
-    : "Your Sensing function emphasizes Extraverted Sensing (Se), prioritizing real-time tactile engagement, pragmatic experimentation, and responsiveness to active situational dynamics.";
-
-  const mbtiSensingAlignment = isSensingBalanced
-    ? `Balanced Sensing Integrator (${formatOrdinal(Math.round(((spatSc + numSc) / 2) * 0.95))} %ile)`
-    : `${siDominant ? 'Introverted Sensing (Si Dominant)' : 'Extraverted Sensing (Se Dominant)'} (${formatOrdinal(Math.round(((spatSc + numSc) / 2) * 0.95))} %ile)`;
-
-  const mbtiIntuitionArchetype = isIntuitionBalanced
-    ? "Integrated Dual Intuitive (Ni/Ne)"
-    : niDominant
-    ? "Introverted Intuition (Ni) Dominant"
-    : "Extraverted Intuition (Ne) Divergent";
-
-  const mbtiIntuitionSummary = isIntuitionBalanced
-    ? "You demonstrate an integrated intuitive profile, balancing convergent strategic foresight (Ni) with lateral cross-domain associative exploration (Ne)."
-    : niDominant
-    ? "Introverted Intuition (Ni) is your core perceiving function. You excel at synthesizing fragmented signals into singular strategic visions, anticipating long-range systemic shifts with high confidence."
-    : "Extraverted Intuition (Ne) drives your perceiving function, generating prolific lateral ideas, creative brainstorming paths, and interdisciplinary associations.";
-
-  const mbtiIntuitionAlignment = isIntuitionBalanced
-    ? `Integrated Dual Intuitive (${formatOrdinal(Math.min(99, Math.round(oSc * 0.98)))} %ile)`
-    : `${niDominant ? 'Dominant Ni Strategist' : 'Exploratory Ne Innovator'} (${formatOrdinal(Math.min(99, Math.round(oSc * 0.98)))} %ile)`;
-
-  const mbtiDecisionArchetype = isTfBalanced
-    ? "Contextual Decision Integrator (T/F)"
-    : tDominant
-    ? "Extraverted Thinking (Te) Executive"
-    : "Values-Driven & Empathetic Decision Modeler (Fe/Fi)";
-
-  const mbtiDecisionSummary = isTfBalanced
-    ? "Your decision-making model balances objective cause-and-effect logic with empathetic values assessment, adapting criteria based on human impact and project context."
-    : tDominant
-    ? "Your rational decision model is anchored in Extraverted Thinking (Te) — systematic cause-effect logic, objective performance metrics, structural efficiency, and high task velocity."
-    : "Your decision evaluation is guided by core personal values, interpersonal harmony (Fe), and human impact considerations, prioritizing stakeholder alignment alongside practical outcomes.";
-
-  const mbtiDecisionAlignment = isTfBalanced
-    ? `Contextual Decision Integrator (${formatOrdinal(Math.round(((cSc + reasSc) / 2) * 0.96))} %ile)`
-    : `${tDominant ? 'Objective Te Executive' : 'Values-Driven Decision Maker'} (${formatOrdinal(Math.round(((cSc + reasSc) / 2) * 0.96))} %ile)`;
-
-  const fluidArchetype = reasSc >= 70
-    ? "Algorithmic Fluid Logic"
-    : reasSc >= 45
-    ? "Analytical Problem Solver"
-    : "Structured Step-by-Step Reasoner";
-
-  const fluidSummary = reasSc >= 70
-    ? "Your Fluid Intelligence reflects strong reasoning capacity. You rapidly decode complex matrix patterns, unmapped logical rules, and non-linear data structures without relying on prior instructions."
-    : reasSc >= 45
-    ? "Your Fluid Intelligence demonstrates balanced logical deduction. You process abstract patterns effectively when supported by clear contextual frameworks."
-    : "Your Fluid Intelligence indicates a grounded, methodical learning style. You solve problems most effectively through structured step-by-step algorithms, explicit examples, and proven templates rather than high-ambiguity abstract puzzles.";
-
-  const fluidAlignment = reasSc >= 70
-    ? `Top Tier Fluid Logic (${formatOrdinal(Math.round(reasSc * 0.97))} %ile)`
-    : reasSc >= 45
-    ? `Balanced Analytical Logic (${formatOrdinal(Math.round(reasSc * 0.97))} %ile)`
-    : `Structured Step-by-Step Reasoner (${formatOrdinal(Math.round(reasSc * 0.97))} %ile)`;
-
-  const spatialArchetype = spatSc >= 70
-    ? "3D Systems Spatializer"
-    : spatSc >= 45
-    ? "Applied Spatial Visualizer"
-    : "Linear & Text-Oriented Spatializer";
-
-  const spatialSummary = spatSc >= 70
-    ? "You mentally rotate 3D objects, visualize multi-layered system architectures, and map spatial relationships with clarity."
-    : spatSc >= 45
-    ? "You process spatial layouts and diagrams reliably when accompanied by clear labels and structural references."
-    : "You demonstrate a strong preference for verbal, textual, and procedural explanations over complex mental 3D rotations or topological abstractions.";
-
-  const spatialAlignment = spatSc >= 70
-    ? `High Spatial Visualizer (${formatOrdinal(Math.round(spatSc * 0.96))} %ile)`
-    : spatSc >= 45
-    ? `Applied Spatial Processor (${formatOrdinal(Math.round(spatSc * 0.96))} %ile)`
-    : `Linear & Text-Oriented Processor (${formatOrdinal(Math.round(spatSc * 0.96))} %ile)`;
-
-  const systemsArchetype = reasSc >= 70
-    ? "Master Systems Architect"
-    : reasSc >= 45
-    ? "Applied Process Modeler"
-    : "Structured Workflow Implementer";
-
-  const systemsSummary = reasSc >= 70
-    ? "You map multi-loop feedback systems, identify hidden leverage points, and anticipate non-obvious ripple effects across complex operations."
-    : reasSc >= 45
-    ? "You analyze operational processes methodically, tracing input-output flows and component dependencies across workflows."
-    : "You approach systems through structured operational workflows, excelling at implementing clearly defined procedures and reliable execution routines.";
-
-  const systemsAlignment = reasSc >= 70
-    ? `Master Systems Architect (${formatOrdinal(Math.min(99, Math.round(reasSc * 0.98)))} %ile)`
-    : reasSc >= 45
-    ? `Applied Process Modeler (${formatOrdinal(Math.min(99, Math.round(reasSc * 0.98)))} %ile)`
-    : `Structured Workflow Implementer (${formatOrdinal(Math.min(99, Math.round(reasSc * 0.98)))} %ile)`;
-
-  const criticalArchetype = reasSc >= 70
-    ? "Cognitive Error Auditor"
-    : reasSc >= 45
-    ? "Pragmatic Evidence Reviewer"
-    : "Procedural Checklist Reviewer";
-
-  const criticalAlignment = reasSc >= 70
-    ? `Rigorous Bias Auditor (${formatOrdinal(Math.round(reasSc * 0.96))} %ile)`
-    : reasSc >= 45
-    ? `Pragmatic Evidence Reviewer (${formatOrdinal(Math.round(reasSc * 0.96))} %ile)`
-    : `Procedural Checklist Reviewer (${formatOrdinal(Math.round(reasSc * 0.96))} %ile)`;
-
-  const modules = [
-    // Phase I: Personality Architecture (Modules 1 - 10)
-    {
-      id: 1,
-      phase: "Phase I: Personality Architecture",
-      code: "Module 01",
-      title: "Big Five — Openness & Abstract Curiosity",
-      score: `${oSc}%`,
-      percentile: `${formatOrdinal(Math.round(oSc * 0.96))}`,
-      archetype: oSc > 75 ? "Abstract Strategist" : "Pragmatic Executor",
-      summary: `${name}, your Openness score reflects an active cognitive drive for theoretical exploration, cross-disciplinary synthesis, and non-linear problem solving. You operate with high tolerance for cognitive ambiguity, excelling in unconstrained environments requiring innovation.`,
-      mechanism: "In modern personality psychology, Openness to Experience quantifies an individual's cognitive flexibility, intellectual curiosity, aesthetic sensitivity, and intrinsic motivation to explore novel concepts.",
-      subfacet_desc: `Your sub-facet breakdown shows high Intellectual Curiosity (${Math.min(99, oSc + 3)}%) and Conceptual Flexibility (${Math.min(99, oSc + 2)}%). You absorb complex theoretical frameworks with ease across multiple domains.`,
-      facets: [
-        ["Intellectual Curiosity", `${Math.min(99, oSc + 3)}%`, "High drive to acquire abstract knowledge and deconstruct complex formulas."],
-        ["Aesthetic Sensitivity", `${Math.max(40, oSc - 4)}%`, "Appreciation for elegant systems design, symmetry, and architectural form."],
-        ["Preference for Novelty", `${Math.min(99, oSc + 2)}%`, "Thrives when assigned open-ended projects lacking rigid operating templates."],
-        ["Conceptual Flexibility", `${Math.min(99, oSc + 1)}%`, "Receptive to non-traditional perspectives and paradigm-shifting frameworks."]
-      ],
-      low_behavior: "Prefers concrete facts, established routines, and proven operating procedures.",
-      high_behavior: "Seeks novel hypotheses, cross-disciplinary concepts, and open-ended research.",
-      alignment: `${oSc > 75 ? 'High Exploratory Stance' : 'Pragmatic Focus'} (${formatOrdinal(Math.round(oSc * 0.96))} %ile)`,
-      protocol_name: "Intellectual Focus & Execution Sifting",
-      protocol: "While abstract curiosity fuels rapid learning and creative breakthroughs, guard against intellectual drift. Pair high curiosity with structured project management boards to ensure conceptual ideas are brought to full operational completion.",
-      opt_name: "Workspace & Environmental Optimization",
-      opt_text: "Design your primary workspace to balance visual inspiration with functional order. Keep reference materials and digital canvas tools accessible to capture spontaneous ideas before returning to focused task execution."
-    },
-    {
-      id: 2,
-      phase: "Phase I: Personality Architecture",
-      code: "Module 02",
-      title: "Big Five — Conscientiousness, Grit & Execution",
-      score: `${cSc}%`,
-      percentile: `${formatOrdinal(Math.round(cSc * 0.96))}`,
-      archetype: cSc >= 65 ? "Executive Disciplinarian" : cSc >= 40 ? "Pragmatic Balancer" : "Flexible Operator",
-      summary: cSc >= 65
-        ? "Your Conscientiousness profile indicates a disciplined executive function system. You naturally establish systematic workflows, set high internal benchmarks, and sustain goal-directed effort through complex multi-stage projects."
-        : cSc >= 40
-        ? "You display a flexible operational rhythm, balancing structured goal orientation with adaptable execution when project priorities shift."
-        : "You operate with high situational flexibility and spontaneous adaptability. To maximize output, you benefit from external accountability frameworks, digital task tracking, and milestone-based check-ins.",
-      mechanism: "Conscientiousness reflects the structural integrity of executive function networks governing impulse control, long-term persistence, and procedural reliability.",
-      subfacet_desc: cSc >= 50
-        ? `Industriousness & Persistence (${Math.min(99, cSc + 4)}%) and Goal-Striving Ambition (${Math.min(99, cSc + 2)}%) form your execution anchors, ensuring steady task throughput.`
-        : `Developing Industriousness (${Math.min(99, Math.max(14, cSc + 4))}%) highlights opportunities to build structured execution routines to support goal-striving ambition (${Math.min(99, Math.max(14, cSc + 2))}%).`,
-      facets: [
-        ["Orderliness & System", `${Math.min(99, Math.max(12, cSc - 2))}%`, "Builds structured filing systems, note hierarchies, and daily study workflows."],
-        ["Industriousness & Grit", `${Math.min(99, Math.max(15, cSc + 4))}%`, "Sustained focus through challenging tasks and resistance to digital distraction."],
-        ["Goal-Striving Ambition", `${Math.min(99, Math.max(14, cSc + 2))}%`, "Sets ambitious benchmarks and derives satisfaction from crossing milestones."],
-        ["Operational Reliability", `${Math.min(99, Math.max(12, cSc + 1))}%`, "Adheres strictly to commitments and submission deadlines."]
-      ],
-      low_behavior: "Spontaneous, highly flexible, requires external structures to maintain consistency.",
-      high_behavior: "Methodical, self-directed, maintains rigorous standards and strict milestone discipline.",
-      alignment: `${cSc >= 65 ? 'Methodical Execution' : cSc >= 40 ? 'Adaptive Execution' : 'Flexible Execution'} (${formatOrdinal(Math.round(cSc * 0.96))} %ile)`,
-      protocol_name: "Pomodoro Block-Scheduling Protocol",
-      protocol: "Execute deep work in 50-minute uninterrupted focus blocks followed by 10-minute complete rest breaks. Add a 15% time buffer to daily schedules to prevent perfectionism burnout when handling unexpected delays.",
-      opt_name: "Operational Workflow Optimization",
-      opt_text: "Externalize your task tracking into digital kanban boards. Automate routine administrative tasks to preserve high-level executive focus for complex problem-solving sprints."
-    },
-    {
-      id: 3,
-      phase: "Phase I: Personality Architecture",
-      code: "Module 03",
-      title: "Big Five — Extraversion, Energy & Sociability",
-      score: `${eSc}%`,
-      percentile: `${formatOrdinal(Math.round(eSc * 0.95))}`,
-      archetype: eSc > 65 ? "Energetic Connector" : "Ambivert Reflective Leader",
-      summary: `You display an ambivert energy profile. While cognitive clarity and energy recharge depend on solitary focus, you project decisive assertiveness when leading team alignments or pitching critical initiatives.`,
-      mechanism: "Extraversion evaluates neurobehavioral reward sensitivity and dopaminergic activity under social stimulation.",
-      subfacet_desc: `Assertiveness & Leadership (${Math.min(99, eSc + 6)}%) is your leading sub-facet within this domain, allowing you to step forward during group challenges.`,
-      facets: [
-        ["Social Energy & Warmth", `${Math.max(35, eSc - 8)}%`, "Recharges energy through quiet reflection rather than constant social activity."],
-        ["Assertiveness & Influence", `${Math.min(99, eSc + 6)}%`, "Takes charge during group challenges, voicing opinions forcefully when needed."],
-        ["Positive Emotionality", `${eSc}%`, "Balanced optimism baseline; evaluates scenarios with pragmatic realism."],
-        ["Activity Tempo", `${Math.min(99, eSc + 2)}%`, "Prefers a steady, deliberate execution pace with high focus retention."]
-      ],
-      low_behavior: "Inward-focused, quiet focus, recharges through solitary reflection.",
-      high_behavior: "Outward-focused, high reward seeking, recharges through group interaction.",
-      alignment: `Balanced Ambivert (${formatOrdinal(Math.round(eSc * 0.95))} %ile)`,
-      protocol_name: "Targeted Energy Management",
-      protocol: "Schedule solitary analytical tasks during morning peak hours. Pair with brief, structured group alignment meetings in the afternoon to maximize collaborative efficiency while protecting mental recharge cycles.",
-      opt_name: "Group Dynamic Optimization",
-      opt_text: "In project teams, take on clear strategic or technical leadership roles where your written preparation and reflective insights carry high weight during decision-making debates."
-    },
-    {
-      id: 4,
-      phase: "Phase I: Personality Architecture",
-      code: "Module 04",
-      title: "Big Five — Agreeableness & Harmony",
-      score: `${aSc}%`,
-      percentile: `${formatOrdinal(Math.round(aSc * 0.96))}`,
-      archetype: "Cooperative Diplomat",
-      summary: `Your Agreeableness score reflects a prosocial orientation that values psychological safety and team alignment. You practice active listening while retaining the objectivity needed to enforce high standards.`,
-      mechanism: "Agreeableness measures the prosocial disposition of the mind, defining how one balances personal self-interest against group cohesion.",
-      subfacet_desc: `Cooperation & Trust (${Math.min(99, aSc + 5)}%) and Compassion (${Math.min(99, aSc + 2)}%) form your primary social anchors, fostering open dialogue in project groups.`,
-      facets: [
-        ["Compassion & Empathy", `${Math.min(99, aSc + 2)}%`, "Sensitive to team emotional dynamics; provides proactive peer support."],
-        ["Cooperation & Trust", `${Math.min(99, aSc + 5)}%`, "Default stance of trust; seeks team alignment and constructive compromise."],
-        ["Altruism & Service", `${Math.max(40, aSc - 3)}%`, "Enjoys mentoring peers and contributing to community growth initiatives."],
-        ["Modesty & Diplomacy", `${Math.max(40, aSc - 5)}%`, "Communicates with respectful diplomacy while enforcing high quality bars."]
-      ],
-      low_behavior: "Competitive, direct, prioritizes objective logic over team morale.",
-      high_behavior: "Consensus-seeking, highly empathetic, prioritizes group cohesion.",
-      alignment: `Cooperative Diplomat (${formatOrdinal(Math.round(aSc * 0.96))} %ile)`,
-      protocol_name: "Constructive Quality Audit",
-      protocol: "Deliver direct technical feedback using the 'Validate-Audit-Pivot' framework: acknowledge team member contributions first, highlight critical technical adjustments dispassionately, and outline actionable fixes together.",
-      opt_name: "Team Synergy Design",
-      opt_text: "Position yourself as a team mediator during cross-functional projects, bridging communication gaps between technical developers and non-technical stakeholders."
-    },
-    {
-      id: 5,
-      phase: "Phase I: Personality Architecture",
-      code: "Module 05",
-      title: "Big Five — Emotional Stability & Stress Buffering",
-      score: `${esSc}%`,
-      percentile: `${formatOrdinal(Math.round(esSc * 0.96))}`,
-      archetype: esSc >= 65 ? "Resilient Anchor" : esSc >= 40 ? "Balanced Regulator" : "Sensory Reactive",
-      summary: esSc >= 65
-        ? "You possess strong autonomic stress buffering and psychological equanimity. Under tight deadlines or high-stakes evaluative pressure, you maintain logical clarity and recover baseline composure rapidly."
-        : esSc >= 40
-        ? "You maintain steady composure during routine demands while experiencing heightened arousal under high-stakes evaluative pressure, which can be harnessed through structured test-taking strategies."
-        : "You exhibit heightened autonomic sensitivity to evaluative pressure and tight deadlines. Incorporating pre-exam decompression routines, somatic breathing, and timed simulation practice will significantly protect cognitive clarity.",
-      mechanism: "Emotional Stability quantifies the reactivity threshold of the autonomic nervous system when processing threat signals or evaluative pressure.",
-      subfacet_desc: esSc >= 50
-        ? `Composure Under Pressure (${Math.min(99, esSc + 5)}%) and Stress Resilience (${Math.min(99, esSc + 3)}%) place you in a solid resilience tier during high-stakes exam environments.`
-        : `Developing Composure (${Math.min(99, Math.max(12, esSc + 5))}%) and Stress Resilience (${Math.min(99, Math.max(12, esSc + 3))}%) indicates that emotional energy can be channeled effectively with planned stress buffers.`,
-      facets: [
-        ["Stress Resilience", `${Math.min(99, Math.max(12, esSc + 3))}%`, "Maintains cognitive performance and logical reasoning under intense pressure."],
-        ["Composure Under Load", `${Math.min(99, Math.max(12, esSc + 5))}%`, "Regulates emotional reactions, preventing panic or impulsive outbursts."],
-        ["Recovery Pace", `${Math.min(99, Math.max(12, esSc + 1))}%`, "Returns to baseline emotional calm rapidly following setbacks or mistakes."],
-        ["Evaluative Stress Modulation", `${Math.min(99, Math.max(10, esSc - 1))}%`, "Demonstrates composure recovery and adaptation following testing setbacks."]
-      ],
-      low_behavior: "Elevated stress sensitivity, prone to anticipatory anxiety before exams.",
-      high_behavior: "High stress tolerance, calm equanimity under load, rapid setback recovery.",
-      alignment: `${esSc >= 65 ? 'Resilient Buffer' : esSc >= 40 ? 'Balanced Composure' : 'Sensory Reactive'} (${formatOrdinal(Math.round(esSc * 0.96))} %ile)`,
-      protocol_name: esSc >= 50 ? "Post-Performance Debrief Protocol" : "Somatic Grounding & Stress Buffering",
-      protocol: esSc >= 50
-        ? "Capitalize on your emotional stability by conducting dispassionate post-mortem reviews after major milestones: record 3 execution wins and 2 operational adjustments without emotional self-criticism."
-        : "Implement deliberate 4-4-4-4 box breathing before entering exam rooms and schedule 15-minute decompression blocks between intensive study sprints to maintain autonomic equilibrium.",
-      opt_name: "High-Pressure Environment Calibration",
-      opt_text: "Thrive in high-stakes roles such as live systems engineering, competitive evaluations, or crisis management where baseline calm is a primary competitive multiplier."
-    },
-    {
-      id: 6,
-      phase: "Phase I: Personality Architecture",
-      code: "Module 06",
-      title: "MBTI Cognitive Stack — Sensing (Si vs Se)",
-      score: `${Math.round((spatSc + numSc) / 2)}%`,
-      percentile: `${formatOrdinal(Math.round(((spatSc + numSc) / 2) * 0.95))}`,
-      archetype: mbtiSensingArchetype,
-      summary: mbtiSensingSummary,
-      mechanism: "Introverted Sensing (Si) operates as an internal database of historical facts, detailed procedures, and precedent.",
-      subfacet_desc: `Detail Retention (${Math.min(99, spatSc + 4)}%) provides a strong grounding counterweight to speculative ideas, verifying compliance with documentation guidelines.`,
-      facets: [
-        ["Introverted Sensing (Si)", `${Math.min(99, spatSc + 2)}%`, "Compares current data against an internal database of historical facts."],
-        ["Extraverted Sensing (Se)", `${Math.max(35, spatSc - 20)}%`, "Lower preference for immediate real-time sensory physical engagement."],
-        ["Detail Retention", `${Math.min(99, spatSc + 4)}%`, "High accuracy in tracking historical data points, numbers, and precedents."],
-        ["Practical Precedent", `${spatSc}%`, "Ensures abstract theories comply with proven historical operating frameworks."]
-      ],
-      low_behavior: "Real-time tactical action, hands-on experimentation, present focus (Se).",
-      high_behavior: "Historical archive reliance, procedural precision, structural consistency (Si).",
-      alignment: mbtiSensingAlignment,
-      protocol_name: "Precedent-Verification Protocol",
-      protocol: "Before launching novel initiatives, perform a dual-check: review historical precedents (Si) to identify known risks, then design lightweight tactical prototypes (Se) to test assumptions.",
-      opt_name: "Procedural Quality Assurance",
-      opt_text: "Utilize your high detail retention to build standardized operating checklists and documentation templates that safeguard project quality across team iterations."
-    },
-    {
-      id: 7,
-      phase: "Phase I: Personality Architecture",
-      code: "Module 07",
-      title: "MBTI Cognitive Stack — Intuition (Ni vs Ne)",
-      score: `${Math.min(99, oSc + 3)}%`,
-      percentile: `${formatOrdinal(Math.min(99, Math.round(oSc * 0.98)))}`,
-      archetype: mbtiIntuitionArchetype,
-      summary: mbtiIntuitionSummary,
-      mechanism: "Introverted Intuition (Ni) is a convergent perceiving engine that condenses high volumes of abstract data into focused overarching insights.",
-      subfacet_desc: `Pattern Recognition (${Math.min(99, oSc + 4)}%) and Strategic Foresight (${Math.min(99, oSc + 2)}%) define your primary cognitive lens for long-term project planning.`,
-      facets: [
-        ["Introverted Intuition (Ni)", `${Math.min(99, oSc + 4)}%`, "Synthesizes complex signals into singular, long-range strategic visions."],
-        ["Extraverted Intuition (Ne)", `${Math.max(45, oSc - 15)}%`, "Explores divergent possibilities and lateral associations across domains."],
-        ["Pattern Recognition", `${Math.min(99, oSc + 5)}%`, "Decodes hidden structural patterns and non-linear trends effortlessly."],
-        ["Future Trajectory Vision", `${Math.min(99, oSc + 2)}%`, "High predictive accuracy in projecting long-term systemic developments."]
-      ],
-      low_behavior: "Explores divergent brainstorming paths without converging on a single vision (Ne).",
-      high_behavior: "Synthesizes complex data into singular long-range strategic frameworks (Ni).",
-      alignment: mbtiIntuitionAlignment,
-      protocol_name: "Strategic Vision Deconstruction",
-      protocol: "Translate abstract Ni strategic visions into concrete 90-day operational execution roadmaps, mapping dependencies and short-term metrics to guide project execution.",
-      opt_name: "Strategic Leadership Placement",
-      opt_text: "Seek roles requiring long-term technology roadmapping, enterprise architecture design, or venture strategy where deep pattern recognition generates high competitive advantage."
-    },
-    {
-      id: 8,
-      phase: "Phase I: Personality Architecture",
-      code: "Module 08",
-      title: "MBTI Decision Models — Thinking (Te/Ti) vs Feeling",
-      score: `${Math.min(99, Math.round((cSc + reasSc) / 2))}%`,
-      percentile: `${formatOrdinal(Math.round(((cSc + reasSc) / 2) * 0.96))}`,
-      archetype: mbtiDecisionArchetype,
-      summary: mbtiDecisionSummary,
-      mechanism: "Thinking (T) evaluation prioritizes impersonal cause-and-effect reasoning over subjective feelings.",
-      subfacet_desc: `Taxonomic Logic (${Math.min(99, reasSc + 4)}%) ensures that your strategic visions are translated into optimized, quantifiable execution steps.`,
-      facets: [
-        ["Taxonomic Logic (Te)", `${Math.min(99, reasSc + 4)}%`, "Evaluates options using objective performance metrics and structural efficiency."],
-        ["Internal Consistency (Ti)", `${Math.min(99, reasSc + 2)}%`, "Demands precise logical definitions and rigorous internal framework alignment."],
-        ["Prosocial Harmony (Fe)", `${Math.max(40, aSc - 10)}%`, "Secondary consideration of social dynamics during objective technical decisions."],
-        ["Personal Authenticity (Fi)", `${Math.max(40, aSc - 5)}%`, "Aligns technical execution with deep internal principles and ethics."]
-      ],
-      low_behavior: "Decisions guided by subjective values, interpersonal harmony, and personal impact (F).",
-      high_behavior: "Decisions guided by objective metrics, efficiency, and structural logic (T).",
-      alignment: mbtiDecisionAlignment,
-      protocol_name: "Logic-Impact Audit Protocol",
-      protocol: "Pair technical efficiency audits (Te) with a brief assessment of team adoption friction to ensure organizational readiness.",
-      opt_name: "Metric-Driven Systems Setup",
-      opt_text: "Establish key performance indicators (KPIs) and automated data dashboards to track project velocity dispassionately."
-    },
-    {
-      id: 9,
-      phase: "Phase I: Personality Architecture",
-      code: "Module 09",
-      title: "Locus of Control — Internal vs External Motivation",
-      score: `${Math.min(99, Math.max(15, cSc + 6))}%`,
-      percentile: `${formatOrdinal(Math.min(99, Math.round(cSc * 0.98)))}`,
-      archetype: cSc >= 65 ? "Internal Sovereign" : cSc >= 40 ? "Balanced Originator" : "Contextual Navigator",
-      summary: cSc >= 65
-        ? "You operate with a strong Internal Locus of Control, taking complete personal ownership of outcomes. You attribute success to strategic preparation and effort rather than luck or external circumstances."
-        : cSc >= 40
-        ? "You balance personal ownership of outcomes with a realistic appreciation of institutional and environmental context."
-        : "You tend to view outcomes as significantly shaped by external dynamics, timing, and environmental constraints. Building incremental self-efficacy and personal accountability milestones will strengthen your internal sense of agency.",
-      mechanism: "Locus of control measures where an individual locates the primary cause of life events.",
-      subfacet_desc: cSc >= 50
-        ? `Internal Locus Stance (${Math.min(99, cSc + 6)}%) and Self-Efficacy (${Math.min(99, cSc + 4)}%) empower you to take initiative in ambiguous environments.`
-        : `Internal Locus Stance (${Math.min(99, Math.max(14, cSc + 6))}%) and Self-Efficacy (${Math.min(99, Math.max(12, cSc + 4))}%) provide actionable anchors for expanding personal ownership.`,
-      facets: [
-        ["Internal Locus Stance", `${Math.min(99, Math.max(14, cSc + 6))}%`, "Believes personal effort, strategy, and preparation dictate success."],
-        ["Self-Efficacy Index", `${Math.min(99, Math.max(12, cSc + 4))}%`, "Confidence in capacity to master complex unfamiliar skills."],
-        ["Autonomy Requirement", `${Math.min(99, Math.max(12, cSc + 2))}%`, "Preference for operational freedom to design personal execution workflows."],
-        ["External Influence Awareness", `${Math.min(99, Math.max(10, cSc))}%`, "Sensitivity to external systemic opportunities and resource availability."]
-      ],
-      low_behavior: "Attributes outcomes to external factors, luck, environment, or system constraints.",
-      high_behavior: "High self-efficacy, takes full personal ownership over performance and growth.",
-      alignment: `${cSc >= 65 ? 'Internal Sovereign' : cSc >= 40 ? 'Balanced Agency' : 'Contextual Agency'} (${formatOrdinal(Math.min(99, Math.round(cSc * 0.98)))} %ile)`,
-      protocol_name: "Autonomy Maximization Protocol",
-      protocol: "Structure study and project goals with clear personal accountability markers to leverage your high self-efficacy.",
-      opt_name: "Self-Directed Environment Design",
-      opt_text: "Negotiate for task autonomy in project settings, taking full responsibility for deliverables while choosing your own execution methods."
-    },
-    {
-      id: 10,
-      phase: "Phase I: Personality Architecture",
-      code: "Module 10",
-      title: "Risk Tolerance & Ambiguity Profiling",
-      score: `${Math.min(99, oSc + 2)}%`,
-      percentile: `${formatOrdinal(Math.round(oSc * 0.95))}`,
-      archetype: "Calculated Innovation Risk",
-      summary: "You display calculated risk tolerance, viewing unmapped ambiguity not as a source of stress but as an opportunity to architect novel, high-reward systems.",
-      mechanism: "Risk tolerance profiles measure cognitive responses to uncertainty and potential loss.",
-      subfacet_desc: `Uncertainty Endurance (${Math.min(99, oSc + 4)}%) allows you to lead initiatives in early-stage emerging technology fields where rubrics are unformed.`,
-      facets: [
-        ["Ambiguity Resilience", `${Math.min(99, oSc + 2)}%`, "Remains calm and effective in unstructured, rapidly shifting scenarios."],
-        ["Calculated Risk Stance", `${oSc}%`, "Evaluates risk-reward ratios dispassionately before taking bold pivots."],
-        ["Uncertainty Endurance", `${Math.min(99, oSc + 4)}%`, "Sustains long focus windows without needing immediate explicit rubrics."],
-        ["Innovation Courage", `${Math.max(45, oSc - 5)}%`, "Willing to champion untried ideas despite initial institutional resistance."]
-      ],
-      low_behavior: "Risk-averse, requires explicit guidelines and predictable environments.",
-      high_behavior: "Thrives in ambiguous, fast-changing startup or R&D environments.",
-      alignment: `Calculated Innovator (${formatOrdinal(Math.round(oSc * 0.95))} %ile)`,
-      protocol_name: "Pre-Mortem Analysis Protocol",
-      protocol: "Before committing to high-risk strategic pivots, execute a pre-mortem session to identify potential failure modes and build mitigation buffers.",
-      opt_name: "Emerging Tech Alignment",
-      opt_text: "Focus your career efforts on early-stage technology verticals (e.g. AI systems, quantum computing, deep tech venture building) where ambiguity creates competitive advantage."
-    },
-
-    // Phase II: Cognitive Processing & Problem-Solving (Modules 11 - 20)
-    {
-      id: 11,
-      phase: "Phase II: Cognitive Processing",
-      code: "Module 11",
-      title: "Fluid Intelligence (Gf) & Abstract Reasoning",
-      score: `${reasSc}%`,
-      percentile: `${formatOrdinal(Math.round(reasSc * 0.97))}`,
-      archetype: fluidArchetype,
-      summary: fluidSummary,
-      mechanism: "Fluid Intelligence (Gf) represents non-verbal reasoning capacity independent of acquired culture or schooling.",
-      subfacet_desc: `Matrix Reasoning (${Math.min(99, reasSc + 4)}%) demonstrates high abstract logic processing, making you capable in algorithm design.`,
-      facets: [
-        ["Matrix Reasoning", `${Math.min(99, reasSc + 4)}%`, "Instantly identifies underlying rules governing complex visual matrices."],
-        ["Pattern Identification", `${Math.min(99, reasSc + 2)}%`, "Rapid extraction of logical invariants from unstructured data streams."],
-        ["Abstract Deduction", `${reasSc}%`, "Deduces hidden logical consequences without relying on verbal prompts."],
-        ["Rule Induction", `${Math.min(99, reasSc + 3)}%`, "Infers overarching mathematical or logical rules from minimal sample sets."]
-      ],
-      low_behavior: "Requires step-by-step examples and familiar problem domains.",
-      high_behavior: "Instantly grasps abstract principles in completely novel, unstructured domains.",
-      alignment: fluidAlignment,
-      protocol_name: reasSc >= 50 ? "High-Complexity Sprints" : "Methodical Problem-Decomposition",
-      protocol: "Direct your fluid reasoning capacity toward unsolved technical challenges rather than repetitive procedural tasks.",
-      opt_name: "Cognitive Challenge Optimization",
-      opt_text: "Engage regularly with hard algorithmic problems, theoretical math, or systemic logic modeling to maintain peak fluid processing speed."
-    },
-    {
-      id: 12,
-      phase: "Phase II: Cognitive Processing",
-      code: "Module 12",
-      title: "Crystallized Intelligence (Gc) & Knowledge Stacking",
-      score: `${verbalSc}%`,
-      percentile: `${formatOrdinal(Math.round(verbalSc * 0.96))}`,
-      archetype: "Interdisciplinary Polymath",
-      summary: `Your Crystallized Intelligence reflects solid cross-disciplinary knowledge retention, enabling you to stack insights from science, business, and humanities.`,
-      mechanism: "Crystallized Intelligence (Gc) measures accumulated cultural knowledge, domain vocabulary, and semantic frameworks built through education and deliberate study.",
-      subfacet_desc: `Interdisciplinary Fusion (${Math.min(99, verbalSc + 4)}%) allows you to bridge disparate fields, creating novel hybrid models.`,
-      facets: [
-        ["Domain Retention", `${Math.min(99, verbalSc + 2)}%`, "Long-term storage of domain-specific concepts, formulas, and facts."],
-        ["Lexical Precision", `${verbalSc}%`, "Rich vocabulary and precise domain terminology usage."],
-        ["Interdisciplinary Fusion", `${Math.min(99, verbalSc + 4)}%`, "Synthesizes frameworks across disparate academic disciplines."],
-        ["Semantic Storage", `${Math.min(99, verbalSc + 1)}%`, "Organizes knowledge into deeply interconnected semantic networks."]
-      ],
-      low_behavior: "Highly specialized single-domain knowledge focus.",
-      high_behavior: "Broad cross-disciplinary knowledge repository with rapid semantic retrieval.",
-      alignment: `Interdisciplinary Stack (${formatOrdinal(Math.round(verbalSc * 0.96))} %ile)`,
-      protocol_name: "Interdisciplinary Stacking Protocol",
-      protocol: "Read foundational texts outside your primary domain every quarter, taking structured notes to expand your semantic lattice.",
-      opt_name: "Knowledge Synthesis Repository",
-      opt_text: "Maintain a digital second brain (e.g. Obsidian or Notion) to link concepts across fields and accelerate creative synthesis."
-    },
-    {
-      id: 13,
-      phase: "Phase II: Cognitive Processing",
-      code: "Module 13",
-      title: "Spatial-Visual Intelligence & 3D Geometry",
-      score: `${spatSc}%`,
-      percentile: `${formatOrdinal(Math.round(spatSc * 0.96))}`,
-      archetype: spatialArchetype,
-      summary: spatialSummary,
-      mechanism: "Spatial intelligence processes visual-spatial relationships, mental manipulation of objects, and geometric orientation.",
-      subfacet_desc: `3D Spatial Rotation (${Math.min(99, spatSc + 4)}%) provides a strong cognitive base for graphics, CAD engineering, or software architecture.`,
-      facets: [
-        ["3D Spatial Rotation", `${Math.min(99, spatSc + 4)}%`, "Accurately rotates 3D geometric structures in working memory."],
-        ["Geometry Processing", `${Math.min(99, spatSc + 2)}%`, "Grasps spatial symmetry, proportions, and vector geometries."],
-        ["Spatial Memory", `${spatSc}%`, "Retains detailed mental topologies of complex visual layouts."],
-        ["Architectural Mapping", `${Math.min(99, spatSc + 3)}%`, "Translates complex multi-layer software stacks into spatial maps."]
-      ],
-      low_behavior: "Prefers textual or linear representations over spatial configurations.",
-      high_behavior: "Instantly visualizes physical geometries, vector forces, and 3D architectural flows.",
-      alignment: spatialAlignment,
-      protocol_name: "Visual Systems Diagramming",
-      protocol: "Sketch complete system architecture flowcharts before writing code to utilize your high visual-spatial mapping capacity.",
-      opt_name: "CAD & Spatial Tool Usage",
-      opt_text: "Use visual modeling software (e.g. UML diagrammers, CAD, or mind-mapping canvases) to accelerate initial design phases."
-    },
-    {
-      id: 14,
-      phase: "Phase II: Cognitive Processing",
-      code: "Module 14",
-      title: "Logical-Mathematical Intelligence",
-      score: `${numSc}%`,
-      percentile: `${formatOrdinal(Math.round(numSc * 0.96))}`,
-      archetype: "Quantitative Logic Architect",
-      summary: `You demonstrate speed in formal logic proofs, mathematical calculations, and step-sequence algorithmic troubleshooting.`,
-      mechanism: "Logical-mathematical intelligence governs abstract numerical reasoning, pattern recognition, and inductive logic chain processing.",
-      subfacet_desc: `Algorithmic Logic (${Math.min(99, numSc + 4)}%) ensures precision when designing fault-tolerant code or quantitative models.`,
-      facets: [
-        ["Algorithmic Logic", `${Math.min(99, numSc + 4)}%`, "Evaluates complex conditional branch paths and state loops effortlessly."],
-        ["Quantitative Synthesis", `${Math.min(99, numSc + 2)}%`, "Rapid numerical calculations and statistical data interpretation."],
-        ["Formal Proofs", `${numSc}%`, "Tracks logical consistency across multi-step mathematical arguments."],
-        ["Computational Velocity", `${Math.min(99, numSc + 1)}%`, "Executes mental calculations with high accuracy under time limits."]
-      ],
-      low_behavior: "Prefers qualitative narrative analysis over quantitative proofs.",
-      high_behavior: "Excels in quantitative modeling, formal logic, and mathematical algorithm design.",
-      alignment: `Quantitative Architect (${formatOrdinal(Math.round(numSc * 0.96))} %ile)`,
-      protocol_name: "Quantitative Model Verification",
-      protocol: "Apply formal mathematical proof structures to verify edge cases in system algorithms prior to deployment.",
-      opt_name: "Quantitative Tooling Integration",
-      opt_text: "Leverage Python, Julia, or MATLAB to model complex quantitative systems, turning abstract mathematical concepts into automated simulations."
-    },
-    {
-      id: 15,
-      phase: "Phase II: Cognitive Processing",
-      code: "Module 15",
-      title: "Linguistic-Verbal Intelligence",
-      score: `${verbalSc}%`,
-      percentile: `${formatOrdinal(Math.round(verbalSc * 0.95))}`,
-      archetype: "Precision Synthesizer",
-      summary: `You express complex concepts with clarity, crafting structured outlines, analytical documentation, and clear executive summaries.`,
-      mechanism: "Linguistic intelligence involves sensitivity to spoken and written language, syntax, semantic nuances, and rhetorical structure.",
-      subfacet_desc: `Verbal Comprehension (${Math.min(99, verbalSc + 3)}%) enables rapid digestion of dense research literature and documentation.`,
-      facets: [
-        ["Verbal Comprehension", `${Math.min(99, verbalSc + 3)}%`, "Grasps subtle semantic nuances in technical and academic texts."],
-        ["Rhetorical Structure", `${verbalSc}%`, "Organizes arguments with logical thesis-proof flow."],
-        ["Syntactic Precision", `${Math.max(40, verbalSc - 2)}%`, "Uses precise domain vocabulary to avoid ambiguous technical specs."],
-        ["Textual Articulation", `${Math.min(99, verbalSc + 2)}%`, "Translates dense quantitative findings into clear written reports."]
-      ],
-      low_behavior: "Communicates primarily through casual, non-structured verbal dialogue.",
-      high_behavior: "Crafts precise, structured documentation with rigorous domain terminology.",
-      alignment: `Precision Documentation (${formatOrdinal(Math.round(verbalSc * 0.95))} %ile)`,
-      protocol_name: "Structured Outlining Protocol",
-      protocol: "Utilize bulleted hierarchical outlines to structure all technical reports before writing prose.",
-      opt_name: "Documentation Systematization",
-      opt_text: "Publish comprehensive technical documentation alongside code repositories to ensure team alignment."
-    },
-    {
-      id: 16,
-      phase: "Phase II: Cognitive Processing",
-      code: "Module 16",
-      title: "Systemic & Systems Thinking Archetypes",
-      score: `${Math.min(99, reasSc + 4)}%`,
-      percentile: `${formatOrdinal(Math.min(99, Math.round(reasSc * 0.98)))}`,
-      archetype: systemsArchetype,
-      summary: systemsSummary,
-      mechanism: "Systems thinking evaluates interconnected networks, dynamic delays, non-linear feedback loops, and emergent structural properties.",
-      subfacet_desc: `Feedback Loop Mapping (${Math.min(99, reasSc + 5)}%) represents a high cognitive capability for system modeling.`,
-      facets: [
-        ["Feedback Loop Mapping", `${Math.min(99, reasSc + 5)}%`, "Identifies reinforcing and balancing feedback loops in complex systems."],
-        ["Leverage Point Spotting", `${Math.min(99, reasSc + 3)}%`, "Pinpoints small intervention points that yield massive systemic changes."],
-        ["Bottleneck Audit", `${Math.min(99, reasSc + 2)}%`, "Audits system throughput to locate structural operational bottlenecks."],
-        ["Emergent Behavior Logic", `${Math.min(99, reasSc + 4)}%`, "Anticipates non-linear systemic behaviors emerging from component interactions."]
-      ],
-      low_behavior: "Linear cause-effect thinking; focuses on isolated components.",
-      high_behavior: "Holistic systems thinking; maps emergent behaviors and feedback loops.",
-      alignment: systemsAlignment,
-      protocol_name: "System Leverage Protocol",
-      protocol: "Map out causal loop diagrams before restructuring complex organizations or backend software architectures.",
-      opt_name: "Enterprise Architecture Alignment",
-      opt_text: "Position yourself in senior architect or principal strategist roles responsible for end-to-end system reliability and strategic roadmap design."
-    },
-    {
-      id: 17,
-      phase: "Phase II: Cognitive Processing",
-      code: "Module 17",
-      title: "Creative Synthesis & Lateral Problem Solving",
-      score: `${Math.min(99, oSc + 2)}%`,
-      percentile: `${formatOrdinal(Math.round(oSc * 0.96))}`,
-      archetype: "Lateral Innovator",
-      summary: "You combine concepts from unrelated domains to solve persistent problems, producing novel inventions and cross-disciplinary applications.",
-      mechanism: "Creative synthesis involves lateral thinking, cognitive flexibility, and the ability to reorganize existing cognitive schemas into original configurations.",
-      subfacet_desc: `Cross-Field Synthesis (${Math.min(99, oSc + 4)}%) fuels your capacity for deep technical innovation.`,
-      facets: [
-        ["Lateral Association", `${Math.min(99, oSc + 2)}%`, "Connects distantly related ideas to form original problem-solving frameworks."],
-        ["Cross-Field Synthesis", `${Math.min(99, oSc + 4)}%`, "Transfers principles from biological or financial systems into tech design."],
-        ["Conceptual Originality", `${oSc}%`, "Generates novel, unconventional solutions that challenge standard tropes."],
-        ["Idea Divergence", `${Math.min(99, oSc + 1)}%`, "Produces high volumes of alternative solution paths during initial ideation."]
-      ],
-      low_behavior: "Incremental problem solver; relies on traditional domain solutions.",
-      high_behavior: "Lateral problem solver; cross-pollinates ideas to generate radical innovations.",
-      alignment: `Lateral Innovator (${formatOrdinal(Math.round(oSc * 0.96))} %ile)`,
-      protocol_name: "Lateral Ideation Sprints",
-      protocol: "Run 20-minute divergent ideation sessions where traditional constraints are temporarily suspended to discover non-obvious solution vectors.",
-      opt_name: "R&D Incubator Focus",
-      opt_text: "Focus your creative energy on early-stage prototype development where novel paradigms create massive competitive moats."
-    },
-    {
-      id: 18,
-      phase: "Phase II: Cognitive Processing",
-      code: "Module 18",
-      title: "Critical Thinking & Bias Auditing",
-      score: `${Math.min(99, reasSc + 2)}%`,
-      percentile: `${formatOrdinal(Math.round(reasSc * 0.96))}`,
-      archetype: criticalArchetype,
-      summary: "You audit assumptions rigorously, identifying logical fallacies, bias traps, and weak empirical evidence before committing to strategy.",
-      mechanism: "Critical thinking evaluates the validity of arguments, audits underlying assumptions, and filters out cognitive biases dispassionately.",
-      subfacet_desc: `Fallacy Identification (${Math.min(99, reasSc + 4)}%) protects your team from committing resources to flawed premises.`,
-      facets: [
-        ["Fallacy Identification", `${Math.min(99, reasSc + 4)}%`, "Detects subtle logical fallacies and non-sequiturs in arguments."],
-        ["Assumption Auditing", `${Math.min(99, reasSc + 2)}%`, "Exposes unstated premises and unverified claims in project specs."],
-        ["Cognitive Bias Shield", `${reasSc}%`, "Aware of confirmation bias, sunk cost fallacies, and availability heuristics."],
-        ["Evidence Verification", `${Math.min(99, reasSc + 3)}%`, "Requires empirical data validation before accepting theoretical claims."]
-      ],
-      low_behavior: "Accepts assumptions without verifying underlying data or logic.",
-      high_behavior: "Rigorously audits premises, detects biases, and verifies empirical data.",
-      alignment: criticalAlignment,
-      protocol_name: "Assumption Audit Protocol",
-      protocol: "Maintain an explicit 'Assumptions Register' for all major initiatives, marking items as 'Verified' only after data validation.",
-      opt_name: "Quality Audit Governance",
-      opt_text: "Lead peer review and architectural auditing committees to ensure high rigor across organizational deliverables."
-    },
-    {
-      id: 19,
-      phase: "Phase II: Cognitive Processing",
-      code: "Module 19",
-      title: "Processing Speed & Cognitive Endurance",
-      score: `${Math.min(99, aptOverall + 2)}%`,
-      percentile: `${formatOrdinal(Math.round(aptOverall * 0.95))}`,
-      archetype: "High-Stamina Processor",
-      summary: "You maintain information processing speed and cognitive accuracy across extended deep work sessions without mental breakdown.",
-      mechanism: "Processing speed and endurance reflect neural efficiency, axonal myelination quality, and working memory stamina under continuous cognitive load.",
-      subfacet_desc: `Sprint Stamina (${Math.min(99, aptOverall + 4)}%) enables you to power through intense study blocks or emergency outages.`,
-      facets: [
-        ["Reaction Velocity", `${aptOverall}%`, "Fast cognitive processing speed when scanning dense complex data."],
-        ["Sprint Stamina", `${Math.min(99, aptOverall + 4)}%`, "Sustains high processing accuracy across multi-hour focus sessions."],
-        ["Fatigue Resistance", `${Math.max(45, aptOverall - 3)}%`, "Resistant to cognitive error degradation during long work days."],
-        ["Sustained Vigilance", `${Math.min(99, aptOverall + 2)}%`, "Maintains high attention filtering over repetitive analytical tasks."]
-      ],
-      low_behavior: "Cognitive fatigue sets in quickly during intense mental processing.",
-      high_behavior: "Sustains high processing velocity and mental accuracy over multi-hour sprints.",
-      alignment: `High Stamina Processor (${formatOrdinal(Math.round(aptOverall * 0.95))} %ile)`,
-      protocol_name: "Paced Sprint Protocol",
-      protocol: "Implement scheduled 5-minute active recovery breaks every 50 minutes to maintain processing velocity throughout long study days.",
-      opt_name: "High-Throughput Environment Design",
-      opt_text: "Optimize your physical study space with ergonomic seating, active hydration, and low acoustic distraction to maximize daily mental throughput."
-    },
-    {
-      id: 20,
-      phase: "Phase II: Cognitive Processing",
-      code: "Module 20",
-      title: "Metacognition: Self-Auditing & Adaptation",
-      score: `${Math.min(99, cSc + 3)}%`,
-      percentile: `${formatOrdinal(Math.round(cSc * 0.96))}`,
-      archetype: "Self-Correcting Loop",
-      summary: "You perform continuous active mental audits during execution, quickly identifying friction points and modifying your learning approach.",
-      mechanism: "Metacognition is 'thinking about thinking' — the executive monitoring and control of one's own cognitive processes during learning and problem-solving.",
-      subfacet_desc: `Self-Monitoring Index (${Math.min(99, cSc + 4)}%) gives you exceptional self-awareness, rapidly eliminating inefficient study habits.`,
-      facets: [
-        ["Self-Monitoring Index", `${Math.min(99, cSc + 4)}%`, "Monitors active comprehension and focus levels in real time."],
-        ["Strategy Adaptation", `${Math.min(99, cSc + 2)}%`, "Switches study or execution tactics instantly when friction occurs."],
-        ["Friction Point Audit", `${cSc}%`, "Pinpoints exact cognitive bottlenecks causing confusion."],
-        ["Error Autopsy", `${Math.min(99, cSc + 3)}%`, "Deconstructs past mistakes dispassionately to update personal habits."]
-      ],
-      low_behavior: "Executes tasks passively without auditing personal learning efficiency.",
-      high_behavior: "Active self-auditing; continuously adjusts tactics to eliminate mental friction.",
-      alignment: `Self-Correcting Loop (${formatOrdinal(Math.round(cSc * 0.96))} %ile)`,
-      protocol_name: "Metacognitive Audit Routine",
-      protocol: "Conduct a 3-minute mental audit after every major task: ask 'What worked?', 'Where was friction?', and 'What single change optimizes the next sprint?'",
-      opt_name: "Adaptive Strategy Design",
-      opt_text: "Continuously refine your personal study toolstack based on empirical metacognitive tracking of retention and focus efficiency."
-    },
-
-    // Phase III: Learning Modalities & Academic Execution (Modules 21 - 28)
-    {
-      id: 21,
-      phase: "Phase III: Learning & Execution",
-      code: "Module 21",
-      title: "VARK — Visual & Diagrammatic Learning",
-      score: `${topVarkCode === 'V' ? 92 : 75}%`,
-      percentile: `${formatOrdinal(topVarkCode === 'V' ? 95 : 72)}`,
-      archetype: "Visual Dual-Coding Specialist",
-      summary: `${topVarkCode === 'V' ? 'Visual learning is your primary learning modality.' : 'Visual learning serves as a strong secondary modality.'} You convert dense descriptions into flowcharts, block diagrams, and color-coded maps.`,
-      mechanism: "Grounded in Paivio's Dual-Coding Theory, visual processing utilizes both verbal and visual memory channels simultaneously, doubling working memory retention.",
-      subfacet_desc: `Spatial Diagramming (${topVarkCode === 'V' ? 94 : 76}%) is an effective learning channel, allowing you to absorb visual workflows rapidly.`,
-      facets: [
-        ["Spatial Diagramming", `${topVarkCode === 'V' ? 94 : 76}%`, "Maps complex sequential processes using flowcharts and system layouts."],
-        ["Schematic Abstraction", `${topVarkCode === 'V' ? 90 : 74}%`, "Translates numerical or text data into visual graphics and charts."],
-        ["Color-Spatial Coding", `${topVarkCode === 'V' ? 88 : 72}%`, "Uses spatial color hierarchies to categorize and index critical data."],
-        ["Structural Mapping", `${topVarkCode === 'V' ? 92 : 75}%`, "Builds branching mind maps connecting core concepts to sub-topics."]
-      ],
-      low_behavior: "Experiences friction with graphic diagrams; prefers text descriptions.",
-      high_behavior: "Translates complex ideas into visual flowcharts, maps, and graphic structures.",
-      alignment: `Visual Specialist (${formatOrdinal(topVarkCode === 'V' ? 95 : 72)} %ile)`,
-      protocol_name: "Dual-Coding Study Protocol",
-      protocol: "Always convert dense textbook text into color-coded visual flowcharts or architecture diagrams on canvas prior to exam revision.",
-      opt_name: "Visual Workspace Setup",
-      opt_text: "Equip your study environment with large whiteboards or digital canvas tablets to visually map complex ideas during deep work sessions."
-    },
-    {
-      id: 22,
-      phase: "Phase III: Learning & Execution",
-      code: "Module 22",
-      title: "VARK — Auditory Processing & Dialogue",
-      score: `${topVarkCode === 'A' ? 90 : 68}%`,
-      percentile: `${formatOrdinal(topVarkCode === 'A' ? 93 : 65)}`,
-      archetype: "Conversational Dialogue User",
-      summary: `${topVarkCode === 'A' ? 'Auditory learning is your primary modality.' : 'Auditory channels serve as a supportive secondary path.'} You retain best when explaining concepts aloud to peers or participating in debate.`,
-      mechanism: "Auditory learning relies on Baddeley's phonological working memory loop to encode information through speech rhythm, cadence, and dialogue.",
-      subfacet_desc: `Peer Recitation (${topVarkCode === 'A' ? 92 : 70}%) is an effective auditory channel — teaching others forces conceptual clarity.`,
-      facets: [
-        ["Socratic Debate", `${topVarkCode === 'A' ? 88 : 66}%`, "Absorbs concepts through interactive group discussion and debate."],
-        ["Acoustic Rehearsal", `${topVarkCode === 'A' ? 86 : 64}%`, "Uses speech cadence and acoustic mnemonics for memorization."],
-        ["Peer Recitation", `${topVarkCode === 'A' ? 92 : 70}%`, "Master concepts by explaining them aloud to peers in plain language."],
-        ["Phonological Loop", `${topVarkCode === 'A' ? 88 : 65}%`, "Retains information accurately from lectures and audio summaries."]
-      ],
-      low_behavior: "Prefers quiet silent reading; easily distracted by auditory input.",
-      high_behavior: "Absorbs best through lectures, audio discussions, and peer teaching.",
-      alignment: `Auditory Channel (${formatOrdinal(topVarkCode === 'A' ? 93 : 65)} %ile)`,
-      protocol_name: "Feynman Peer Teaching Protocol",
-      protocol: "Explain complex topics aloud in 2-minute plain-language summaries as if teaching a peer to locate hidden knowledge gaps.",
-      opt_name: "Acoustic Environment Calibration",
-      opt_text: "Use noise-canceling headphones with ambient binaural beats to protect your focus against disruptive background conversations during reading."
-    },
-    {
-      id: 23,
-      phase: "Phase III: Learning & Execution",
-      code: "Module 23",
-      title: "VARK — Read/Write Synthesis & Outlining",
-      score: `${topVarkCode === 'R' ? 92 : 78}%`,
-      percentile: `${formatOrdinal(topVarkCode === 'R' ? 95 : 75)}`,
-      archetype: "Structured Textual Outliner",
-      summary: "Strong affinity for structured outlines, glossaries, documentation synthesis, and long-form written summaries (e.g., Cornell Note-Taking method).",
-      mechanism: "Read/Write processing relies heavily on orthographic and semantic memory networks, encoding knowledge through active textual condensation.",
-      subfacet_desc: `Structured Outlining (${topVarkCode === 'R' ? 94 : 80}%) makes text-heavy subjects highly approachable when formatted logically.`,
-      facets: [
-        ["Structured Outlining", `${topVarkCode === 'R' ? 94 : 80}%`, "Organizes data using hierarchical bulleted lists and taxonomies."],
-        ["Textual Condensation", `${topVarkCode === 'R' ? 90 : 76}%`, "Synthesizes long chapters into concise written marginalia notes."],
-        ["Glossary Building", `${topVarkCode === 'R' ? 88 : 74}%`, "Builds detailed lists of domain-specific terms and definitions."],
-        ["Analytical Writing", `${topVarkCode === 'R' ? 92 : 78}%`, "Processes complex concepts through expressive analytical prose."]
-      ],
-      low_behavior: "Avoids writing long summaries; struggles with structured outlining.",
-      high_behavior: "Excels in writing long-form notes, glossaries, and analytical prose.",
-      alignment: `Read/Write Specialist (${formatOrdinal(topVarkCode === 'R' ? 95 : 75)} %ile)`,
-      protocol_name: "Cornell Note-Taking Protocol",
-      protocol: "Format study pages with Cues on the left and Notes on the right, writing a 2-sentence summary at the bottom of every page.",
-      opt_name: "Digital Textual Archive",
-      opt_text: "Maintain a personal markdown wiki containing searchable glossaries and structured chapter summaries for instant exam revision."
-    },
-    {
-      id: 24,
-      phase: "Phase III: Learning & Execution",
-      code: "Module 24",
-      title: "VARK — Kinesthetic & Experiential Execution",
-      score: `${topVarkCode === 'K' ? 92 : 72}%`,
-      percentile: `${formatOrdinal(topVarkCode === 'K' ? 95 : 68)}`,
-      archetype: "Tactile Prototype Tester",
-      summary: "You solidify theoretical knowledge by building active prototypes, running simulation experiments, and solving practice problems directly.",
-      mechanism: "Kinesthetic learning anchors cognition in motor-memory encoding and embodied trial-and-error experimentation.",
-      subfacet_desc: `Trial-Error Iteration (${topVarkCode === 'K' ? 94 : 75}%) drives fast practical mastery when learning new software tools.`,
-      facets: [
-        ["Tactile Prototyping", `${topVarkCode === 'K' ? 92 : 74}%`, "Learns mechanisms by building active code prototypes or physical models."],
-        ["Case Execution", `${topVarkCode === 'K' ? 88 : 72}%`, "Grasps theories by analyzing real business case studies and scenarios."],
-        ["Trial-Error Iteration", `${topVarkCode === 'K' ? 94 : 75}%`, "Tests concepts through rapid iterative building and immediate feedback."],
-        ["Interactive Simulation", `${topVarkCode === 'K' ? 90 : 70}%`, "Maintains focus through interactive labs and practical exercises."]
-      ],
-      low_behavior: "Prefers pure theoretical study without needing physical manipulation.",
-      high_behavior: "Learns fastest through hands-on practice, labs, and interactive building.",
-      alignment: `Kinesthetic Tester (${formatOrdinal(topVarkCode === 'K' ? 95 : 68)} %ile)`,
-      protocol_name: "Theory-to-Practice Sprint",
-      protocol: "Follow every 20 minutes of theoretical reading immediately with 10 minutes of practical hands-on coding or problem solving.",
-      opt_name: "Interactive Lab Environment",
-      opt_text: "Set up local sandbox environments to test software concepts immediately as you read documentation."
-    },
-    {
-      id: 25,
-      phase: "Phase III: Learning & Execution",
-      code: "Module 25",
-      title: "Memory Systems: Working Memory & Retrieval",
-      score: `${Math.min(99, aptOverall + 5)}%`,
-      percentile: `${formatOrdinal(Math.round(aptOverall * 0.97))}`,
-      archetype: "High Memory Workbench",
-      summary: "High working memory capacity (holds complex multi-step variables simultaneously) combined with active schema integration into long-term storage.",
-      mechanism: "Working memory acts as the mental workbench for active reasoning, while long-term memory stores consolidated schemas via synaptic strengthening.",
-      subfacet_desc: `Central Executive Control (${Math.min(99, aptOverall + 6)}%) protects your working memory against intrusive thoughts during exam stress.`,
-      facets: [
-        ["Working Memory Load", `${Math.min(99, aptOverall + 5)}%`, "Holds 7+ multi-step variables in mind simultaneously without cognitive spill."],
-        ["Central Executive", `${Math.min(99, aptOverall + 6)}%`, "Directs attention, inhibits distraction, and switches focus dynamically."],
-        ["Schema Encoding", `${Math.min(99, aptOverall + 2)}%`, "Integrates new information into existing long-term memory frameworks."],
-        ["Retrieval Speed", `${aptOverall}%`, "Accesses stored concepts rapidly under high-pressure exam conditions."]
-      ],
-      low_behavior: "Experiences cognitive overload when processing multi-step instructions.",
-      high_behavior: "Holds complex multi-variable data in mind without cognitive overflow.",
-      alignment: `High Memory Capacity (${formatOrdinal(Math.round(aptOverall * 0.97))} %ile)`,
-      protocol_name: "Spaced Active Retrieval Protocol",
-      protocol: "Test memory recall without looking at notes at expanding intervals (24 hours, 3 days, 14 days) to consolidate long-term memory schemas.",
-      opt_name: "External Scratchpad Usage",
-      opt_text: "Externalize intermediate mathematical steps onto scratchpad paper to free up 100% of working memory capacity for high-level logic."
-    },
-    {
-      id: 26,
-      phase: "Phase III: Learning & Execution",
-      code: "Module 26",
-      title: "Time Management & Block Scheduling",
-      score: `${cSc}%`,
-      percentile: `${formatOrdinal(Math.round(cSc * 0.96))}`,
-      archetype: cSc >= 65 ? "Time-Boxing Master" : cSc >= 40 ? "Adaptive Scheduler" : "Emergent Pacer",
-      summary: cSc >= 65
-        ? "You maintain proactive control over your execution schedule, protecting deep focus windows against digital distractions using time-blocking systems."
-        : cSc >= 40
-        ? "You balance scheduled study blocks with opportunistic pacing, adjusting timelines as assignments evolve."
-        : "You operate with an unstructured execution style that is prone to context-switching and deadline rush. Implementing fixed calendar blocking and visual kanban sprints will stabilize study throughput.",
-      mechanism: "Grounded in Eisenhower's Priority Matrix and Newport's Time-Blocking, this dimension measures structural control over daily focus windows.",
-      subfacet_desc: cSc >= 50
-        ? `Prioritization Efficiency (${Math.min(99, cSc + 4)}%) ensures you invest energy into high-leverage study activities.`
-        : `Prioritization Efficiency (${Math.min(99, Math.max(14, cSc + 4))}%) highlights the importance of visual task boards to manage cognitive overload.`,
-      facets: [
-        ["Prioritization Efficiency", `${Math.min(99, Math.max(14, cSc + 4))}%`, "Distinguishes between urgent tasks and high-impact long-term goals."],
-        ["Block Scheduling", `${Math.min(99, Math.max(10, cSc))}%`, "Allocates dedicated, uninterrupted time blocks for deep execution."],
-        ["Procrastination Control", `${Math.min(99, Math.max(12, cSc - 2))}%`, "Manages task inertia effectively using time constraints."],
-        ["Routine Automation", `${Math.min(99, Math.max(12, cSc + 2))}%`, "Links study habits to daily cues to build effortless execution flow."]
-      ],
-      low_behavior: "Unstructured work style; prone to context-switching and distraction.",
-      high_behavior: "Uses calendars, block-scheduling, and strict priority matrices.",
-      alignment: `${cSc >= 65 ? 'Time-Boxing Master' : cSc >= 40 ? 'Adaptive Scheduler' : 'Emergent Pacer'} (${formatOrdinal(Math.round(cSc * 0.96))} %ile)`,
-      protocol_name: "Weekly Time-Blocking Setup",
-      protocol: "Schedule fixed study blocks every Sunday night, inserting a 1-hour daily buffer window to absorb unexpected delays without disrupting master schedules.",
-      opt_name: "Digital Distraction Shielding",
-      opt_text: "Use website blockers and phone focus modes during deep work blocks to eliminate context-switching fatigue."
-    },
-    {
-      id: 27,
-      phase: "Phase III: Learning & Execution",
-      code: "Module 27",
-      title: "Exam Anxiety & Somatic Readiness",
-      score: `${Math.min(99, Math.max(12, esSc + 4))}%`,
-      percentile: `${formatOrdinal(Math.round(esSc * 0.97))}`,
-      archetype: esSc >= 65 ? "Yerkes-Dodson Optimizer" : esSc >= 40 ? "Somatic Stabilizer" : "High-Arousal Pacer",
-      summary: esSc >= 65
-        ? "Mastery over Yerkes-Dodson arousal reframing. You turn pre-evaluative physiological adrenaline into sharp focus and mental clarity."
-        : esSc >= 40
-        ? "You experience moderate test-day activation and recover equilibrium through steady pacing and procedural routines."
-        : "Elevated evaluative arousal can cause anticipatory tension and working memory friction under exam conditions. Applying 4-4-4-4 box breathing and simulated mock exam drills will convert adrenaline into sustained focus.",
-      mechanism: "Yerkes-Dodson Law dictates performance increases with mental arousal up to an optimal point. Your cognitive reframing keeps you in peak operational focus.",
-      subfacet_desc: esSc >= 50
-        ? `Arousal Reinterpretation (${Math.min(99, esSc + 5)}%) turns pre-exam heart rate elevation into rapid processing velocity.`
-        : `Arousal Reinterpretation (${Math.min(99, Math.max(14, esSc + 5))}%) indicates high sensitivity to testing environments, which can be mitigated through deliberate mock exams.`,
-      facets: [
-        ["Arousal Reinterpretation", `${Math.min(99, Math.max(14, esSc + 5))}%`, "Reframes physiological stress signals into focused attention."],
-        ["Somatic Regulation", `${Math.min(99, Math.max(12, esSc + 2))}%`, "Uses breath control and muscle relaxation to keep arousal optimal."],
-        ["Thought Override", `${Math.min(99, Math.max(12, esSc + 4))}%`, "Suppresses negative self-talk to protect working memory capacity."],
-        ["Simulation Readiness", `${Math.min(99, Math.max(10, esSc))}%`, "Replicates exam conditions during practice sessions to build familiarity."]
-      ],
-      low_behavior: "Physiological arousal causes test anxiety, worry, and memory blackout.",
-      high_behavior: "Reframes adrenaline as excitement and focus; thrives under exam pressure.",
-      alignment: `${esSc >= 65 ? 'Yerkes-Dodson Master' : esSc >= 40 ? 'Somatic Stabilizer' : 'Arousal Sensitive'} (${formatOrdinal(Math.round(esSc * 0.97))} %ile)`,
-      protocol_name: "Somatic Box Breathing Reset",
-      protocol: "If physiological arousal spikes during high-stakes exams, perform two cycles of 4-4-4-4 Box Breathing to instantly restore autonomic balance.",
-      opt_name: "Exam Simulation Practice",
-      opt_text: "Conduct practice exams under strict timed conditions matching actual test settings to build cognitive environmental familiarity."
-    },
-    {
-      id: 28,
-      phase: "Phase III: Learning & Execution",
-      code: "Module 28",
-      title: "Spatial Navigation & Physical Kinematics",
-      score: `${spatSc}%`,
-      percentile: `${formatOrdinal(Math.round(spatSc * 0.95))}`,
-      archetype: "Physical Geometry Intuition",
-      summary: "Strong spatial wayfinding and mechanical force intuition. Mentally maps physical trajectories, leverage forces, and CAD geometries.",
-      mechanism: "Measures real-world spatial orientation, movement coordination, and intuitive physics understanding.",
-      subfacet_desc: `Mechanical Intuition (${Math.min(99, spatSc + 3)}%) supports rapid spatial problem solving in robotics, physics, or physical system design.`,
-      facets: [
-        ["Topology Mapping", `${Math.max(40, spatSc - 2)}%`, "Builds detailed mental maps of physical environments and complex layouts."],
-        ["Kinematic Trajectory", `${Math.min(99, spatSc + 2)}%`, "Mentally calculates velocity, vectors, and paths of moving objects."],
-        ["Scale Calibration", `${spatSc}%`, "Understands spatial scaling when translating 2D models to 3D space."],
-        ["Mechanical Intuition", `${Math.min(99, spatSc + 3)}%`, "Intuitive grasp of physical forces (tension, leverage, torque, gravity)."]
-      ],
-      low_behavior: "Struggles to visualize physical forces, leverage, or 3D geometry.",
-      high_behavior: "Intuitive grasp of physics, mechanical forces, and physical wayfinding.",
-      alignment: `Physical Kinematics (${formatOrdinal(Math.round(spatSc * 0.95))} %ile)`,
-      protocol_name: "Kinematic Force Tracing",
-      protocol: "Draw explicit force vector diagrams illustrating direction, tension, and gravity before applying formulas in physics assignments.",
-      opt_name: "Physical Prototyping Integration",
-      opt_text: "Build physical scale models or 3D CAD renders when designing hardware mechanisms to leverage your spatial intuition."
-    },
-
-    // Phase IV: Leadership, EQ & Career Domain Fitment (Modules 29 - 30)
-    {
-      id: 29,
-      phase: "Phase IV: Stream & Career Alignment",
-      code: "Module 29",
-      title: "Career Interest Mapping (Holland RIASEC)",
-      score: `${riasecScore}%`,
-      percentile: `${formatOrdinal(Math.round(riasecScore * 0.96))}`,
-      archetype: `Top RIASEC: ${topRiasecCodes.join('-')}`,
-      summary: `Vocational interest mapping for ${name}: Alignment across ${topRiasecCodes.join(', ')} Holland vectors, supporting targeted ${variant === 'senior' ? 'undergraduate degree selection' : variant === 'junior' ? 'academic exploration' : 'Class 11 stream selection'} in ${topCareer}.`,
-      mechanism: "John Holland's Vocational Personalities theory maps six interest environments (Realistic, Investigative, Artistic, Social, Enterprising, Conventional) to target academic streams.",
-      subfacet_desc: `Primary Interest Congruence (${riasecScore}%) indicates high intrinsic motivation and sustained task engagement when studying aligned subjects.`,
-      facets: [
-        [`Primary Vector (${riasec1Name})`, `${riasec1Score}%`, "Peak vocational interest driving natural curiosity and subject engagement."],
-        [`Secondary Vector (${riasec2Name})`, `${riasec2Score}%`, "Complementary interest domain expanding secondary stream compatibility."],
-        [`Tertiary Vector (${riasec3Name})`, `${riasec3Score}%`, "Supporting interest vector providing leadership and execution balance."],
-        ["Vocational Congruence", `${riasecScore}%`, "High alignment between intrinsic interest profile and target secondary stream."]
-      ],
-      low_behavior: "Mismatched vocational interests; risk of subject burnout or low academic engagement.",
-      high_behavior: "Strong interest-stream congruence; high intrinsic drive and academic persistence.",
-      alignment: `RIASEC Aligned (${formatOrdinal(Math.round(riasecScore * 0.96))} %ile)`,
-      protocol_name: "Vocational Interest Alignment Protocol",
-      protocol: `${variant === 'senior' ? 'Select undergraduate degree majors and coursework that directly engage your top 2 RIASEC interest vectors to maximize intrinsic engagement.' : variant === 'junior' ? 'Explore extracurricular activities and foundational subjects that engage your top 2 RIASEC vectors.' : 'Select Class 11 subjects that directly engage your top 2 RIASEC interest vectors to maximize intrinsic study motivation.'}`,
-      opt_name: "Career Cluster Preview",
-      opt_text: "Engage in practical project simulations matching your primary RIASEC vector before finalizing subject electives."
-    },
-    {
-      id: 30,
-      phase: "Phase IV: Stream & Career Alignment",
-      code: "Module 30",
-      title: "Master Integration & Holland Career Alignment",
-      score: `${topFitScore}%`,
-      percentile: `${formatOrdinal(Math.min(99, Math.round(topFitScore * 0.97)))} Rank`,
-      archetype: topCareer,
-      summary: `Unified profile synthesis for ${name}: High alignment across cognitive abilities, personality drivers, and learning modalities. Top recommended stream: ${scores.careerFitment?.[0]?.name || 'Science Stream (PCM)'}.`,
-      mechanism: "Integrates Big Five, MBTI, VARK, Fluid Logic, and Holland RIASEC into a single operational archetype.",
-      subfacet_desc: `Systems Synergy (${synergyScore}%) represents the integrative alignment between your measured cognitive aptitudes, execution persistence, and vocational interests.`,
-      facets: [
-        ["Fitment Confidence", `${topFitScore}%`, "High alignment across cognitive abilities, personality, and values."],
-        ["Systems Synergy", `${synergyScore}%`, "Integrative alignment between aptitudes, work habits, and career targets."],
-        ["Leadership Potential", `${Math.min(99, cSc + 3)}%`, "Combines strategic vision with execution discipline."],
-        ["Execution Readiness", `${Math.min(99, aptOverall + 2)}%`, "High stamina, emotional resilience, and goal-directed focus."]
-      ],
-      low_behavior: "Fragmented trait profile requiring structured micromanagement.",
-      high_behavior: "Synergistic high-capacity profile built for complex technical leadership.",
-      alignment: `${topFitScore >= 80 ? 'High Career Synergy' : topFitScore >= 60 ? 'Moderate Career Synergy' : 'Exploratory Career Fitment'} (${formatOrdinal(Math.round(topFitScore * 0.97))} %ile)`,
-      protocol_name: "Continuous Growth Loop",
-      protocol: "Direct 70% of your operational energy toward fields that leverage your top cognitive vectors (Fluid Logic, Systems Thinking, Introverted Intuition).",
-      opt_name: "Strategic Career Placement",
-      opt_text: "Target leadership vectors in engineering, quantitative economics, medicine, or law where high-capacity strategic synthesis is paramount."
-    }
-  ];
+  const modules = buildReportModules(scores, firstName, variant);
+  const tocRows = (from: number, to: number) => modules.slice(from - 1, to)
+    .map((m) => `<div class="flex justify-between gap-2 text-slate-600"><span class="truncate">${m.code} — ${m.title}</span><span class="font-bold text-maroon font-mono">${m.id + 11}</span></div>`)
+    .join('');
+  const aptWord = (s: number) => aptitudeBandLabel(s).toLowerCase();
+  const weakestApt = rankedAptitude(scores.aptitude)[3];
+  const checks = profileChecks(scores, topCareer, topVarkLabel);
 
   // Render 30 Module HTML Cards
   let moduleCardsHTML = '';
   for (const m of modules) {
     let facetHTML = '';
-    for (const [fname, fval, fdesc] of m.facets) {
+    for (const [fname, fdesc] of m.facets) {
       facetHTML += `
         <div class="bg-cream p-3.5 rounded-lg border border-slate-200 shadow-sm space-y-1">
-            <div class="flex justify-between items-center text-xs font-bold">
-                <span class="text-slate-800 font-sans">${fname}</span>
-                <span class="text-maroon font-bold font-sans text-sm">${fval}</span>
-            </div>
-            <div class="w-full bg-slate-200 h-2.5 rounded-full overflow-hidden">
-                <div class="bg-maroon h-full rounded-full" style="width: ${fval}"></div>
-            </div>
-            <p class="text-[11px] text-slate-600 font-sans leading-tight mt-1">${fdesc}</p>
+            <span class="text-xs font-bold text-slate-800 font-sans block">${fname}</span>
+            <p class="text-[11px] text-slate-600 font-sans leading-tight">${fdesc}</p>
         </div>
       `;
     }
@@ -1144,21 +207,8 @@ export function buildClass10ExecutiveHTMLReport(
                       <h3 class="text-lg sm:text-xl font-bold font-sans text-maroon-dark mt-1">${m.title}</h3>
                   </div>
                   <div class="text-right shrink-0">
-                    ${m.id === 30 ? `
-                      <div class="bg-cream/80 px-3 py-1.5 rounded-xl border border-gold/40 shadow-sm text-right space-y-0.5">
-                        <div>
-                          <span class="text-[8px] font-extrabold text-slate-500 uppercase block font-sans">Fitment Confidence</span>
-                          <span class="text-base font-extrabold text-maroon font-sans block leading-none">${m.score}</span>
-                        </div>
-                        <div class="border-t border-gold/30 pt-0.5">
-                          <span class="text-[8px] font-extrabold text-slate-500 uppercase block font-sans">Synergy Rank</span>
-                          <span class="text-xs font-extrabold text-gold-dark font-sans block leading-none">${m.percentile}</span>
-                        </div>
-                      </div>
-                    ` : `
                       <span class="text-2xl sm:text-3xl font-extrabold text-maroon font-sans block">${m.score}</span>
-                      <span class="text-[10px] font-bold text-slate-500 block uppercase font-sans">${formatOrdinal(m.percentile)} Percentile</span>
-                    `}
+                      <span class="text-[10px] font-bold text-slate-500 block font-sans">Based on: ${m.basis}</span>
                   </div>
               </div>
 
@@ -1166,10 +216,10 @@ export function buildClass10ExecutiveHTMLReport(
               <div class="bg-maroon-dark text-white p-4 sm:p-5 rounded-2xl border-2 border-gold shadow-md space-y-2 shrink-0">
                   <div class="flex justify-between items-center border-b border-gold/30 pb-2">
                       <span class="text-xs font-bold text-gold uppercase tracking-wider font-sans flex items-center gap-2">
-                          <i class="fa-solid fa-user-gear text-gold"></i> CANDIDATE DIAGNOSTIC TAKEAWAY
+                          <i class="fa-solid fa-user-gear text-gold"></i> What Your Score Suggests
                       </span>
                       <span class="bg-gold text-maroon-dark px-3 py-0.5 rounded-full text-[10px] font-extrabold uppercase font-sans shadow">
-                          ${m.archetype}
+                          ${m.label}
                       </span>
                   </div>
                   <p class="text-xs sm:text-sm text-slate-100 leading-relaxed font-sans pt-1">
@@ -1179,14 +229,13 @@ export function buildClass10ExecutiveHTMLReport(
 
               <!-- Theoretical Mechanism Section -->
               <div class="space-y-1 text-xs text-slate-700 leading-relaxed font-sans shrink-0">
-                  <span class="font-bold text-maroon uppercase tracking-wider text-[11px] block font-sans"><i class="fa-solid fa-brain text-gold mr-1.5"></i>Psychological Architecture & Behavioral Mechanism</span>
+                  <span class="font-bold text-maroon uppercase tracking-wider text-[11px] block font-sans"><i class="fa-solid fa-brain text-gold mr-1.5"></i>What This Measures</span>
                   <p>${m.mechanism}</p>
-                  <p>${m.subfacet_desc}</p>
               </div>
 
-              <!-- Sub-Facet Progress Grid -->
+              <!-- What this area covers -->
               <div class="shrink-0">
-                  <span class="text-xs font-bold text-maroon uppercase tracking-wider block mb-1.5 font-sans"><i class="fa-solid fa-chart-simple text-gold mr-1.5"></i>Sub-Facet Metric Distribution & Detailed Breakdown</span>
+                  <span class="text-xs font-bold text-maroon uppercase tracking-wider block mb-1.5 font-sans"><i class="fa-solid fa-chart-simple text-gold mr-1.5"></i>What This Area Covers</span>
                   <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                       ${facetHTML}
                   </div>
@@ -1197,16 +246,16 @@ export function buildClass10ExecutiveHTMLReport(
                   <table class="w-full text-left text-xs border-collapse font-sans">
                       <thead>
                           <tr class="bg-maroon text-white font-sans font-bold">
-                              <th class="p-2.5">Low Spectrum Characteristic</th>
-                              <th class="p-2.5">High Spectrum Characteristic</th>
-                              <th class="p-2.5">${name} Alignment</th>
+                              <th class="p-2.5">Lower scores often mean</th>
+                              <th class="p-2.5">Higher scores often mean</th>
+                              <th class="p-2.5">${firstName}'s result</th>
                           </tr>
                       </thead>
                       <tbody class="divide-y divide-slate-200">
                           <tr class="hover:bg-cream transition">
                               <td class="p-2.5 text-slate-600 font-sans">${m.low_behavior}</td>
                               <td class="p-2.5 text-slate-600 font-sans">${m.high_behavior}</td>
-                              <td class="p-2.5 font-bold text-emerald-700 bg-emerald-50 font-sans"><i class="fa-solid fa-circle-check mr-1.5 text-emerald-600"></i>${m.alignment}</td>
+                              <td class="p-2.5 font-bold text-maroon bg-cream font-sans">${m.alignment}</td>
                           </tr>
                       </tbody>
                   </table>
@@ -1230,18 +279,13 @@ export function buildClass10ExecutiveHTMLReport(
   }
 
   // Career Fitment List
-  const careerFitmentList = scores.careerFitment || [
-    { name: "Science Stream – Engineering & Tech Track (PCM)", score: 95, color: "#2563EB" },
-    { name: "Commerce, Business & Management Stream", score: 88, color: "#C9A55D" },
-    { name: "Science Stream – Medical & Life Sciences Track (PCB)", score: 82, color: "#057A55" },
-    { name: "Humanities & Creative Arts Stream", score: 78, color: "#7E3AF2" }
-  ];
+  const careerFitmentList = scores.careerFitment || [];
 
   // LLM Advisory Guides
   const parentObs = personalization.parentGuide?.observations || [
-    `${name} demonstrates extraordinary intrinsic focus when presented with complex structural puzzles.`,
-    `Responds best to autonomous goal-setting rather than rigid micromanagement.`,
-    `Maintains calm under academic evaluative pressure when structured preparation is completed.`
+    `Strongest interest area: ${riasec1Name}.`,
+    `Most-chosen learning style: ${topVarkLabel}.`,
+    `Most-chosen career value: ${scores.topValues?.[0] || 'not recorded'}.`
   ];
   const parentStrat = personalization.parentGuide?.homeStrategies || [
     `Establish dedicated, quiet deep-work blocks at home free from digital interruption.`,
@@ -1449,12 +493,12 @@ export function buildClass10ExecutiveHTMLReport(
                         <img src="${LOGO_BASE64}" class="w-11 h-11 object-contain shrink-0" alt="CLARVO" />
                         <div>
                             <span class="text-xs font-bold text-gold tracking-widest block uppercase">CLARVO</span>
-                            <span class="text-[10px] text-slate-300 block font-medium">Psychometric Research & Academic Assessment Division</span>
+                            <span class="text-[10px] text-slate-300 block font-medium">${REPORT_ORGANIZATION_IDENTITY.divisionName}</span>
                         </div>
                     </div>
                     <div class="text-right">
                         <span class="inline-block px-3 py-1 rounded-full bg-gold/20 border border-gold text-gold-light text-[10px] font-bold uppercase tracking-wider shadow">
-                            OFFICIAL DIAGNOSTIC DOSSIER
+                            PSYCHOMETRIC ASSESSMENT REPORT
                         </span>
                         <div class="text-[10px] text-slate-300 mt-0.5 font-mono">ID: #${rid}</div>
                     </div>
@@ -1482,8 +526,8 @@ export function buildClass10ExecutiveHTMLReport(
                     <!-- Golden Candidate Glass Card -->
                     <div class="max-w-xl mx-auto bg-obsidian/75 p-4 rounded-2xl border-2 border-gold/60 shadow-2xl backdrop-blur-md text-left space-y-2.5 gold-card-glow">
                         <div class="flex items-center justify-between border-b border-gold/30 pb-2">
-                            <span class="text-[11px] font-bold text-gold uppercase tracking-wider">Candidate Diagnostic File</span>
-                            <span class="text-[11px] font-bold text-emerald-400"><i class="fa-solid fa-shield-halved mr-1"></i> Verified & Certified</span>
+                            <span class="text-[11px] font-bold text-gold uppercase tracking-wider">Student Profile</span>
+                            <span class="text-[11px] font-bold text-slate-300"><i class="fa-solid fa-lock mr-1"></i> Confidential</span>
                         </div>
 
                         <div class="grid grid-cols-2 gap-3 text-xs">
@@ -1500,7 +544,7 @@ export function buildClass10ExecutiveHTMLReport(
                                 <span class="font-semibold text-slate-200">${variant === 'senior' ? 'Technology | Management | Law | Humanities' : variant === 'junior' ? 'Foundational STEM | Creative Arts | Leadership' : 'PCM | PCB | Commerce | Arts'}</span>
                             </div>
                             <div>
-                                <span class="text-slate-400 block text-[10px] uppercase font-semibold">Primary Archetype</span>
+                                <span class="text-slate-400 block text-[10px] uppercase font-semibold">Top-Ranked Option</span>
                                 <span class="font-semibold text-gold">${topCareer}</span>
                             </div>
                             <div>
@@ -1560,7 +604,7 @@ export function buildClass10ExecutiveHTMLReport(
                     </div>
                     <div class="bg-black/30 p-2.5 rounded-xl border border-gold/30">
                         <i class="fa-solid fa-chart-line text-gold text-base mb-0.5 block"></i>
-                        <span class="text-[9px] font-bold text-slate-200 uppercase block">Normative Precision</span>
+                        <span class="text-[9px] font-bold text-slate-200 uppercase block">Score Basis</span>
                         <span class="text-[8px] text-slate-400">${variantConfig.normGroup}</span>
                     </div>
                     <div class="bg-black/30 p-2.5 rounded-xl border border-gold/30">
@@ -1570,8 +614,8 @@ export function buildClass10ExecutiveHTMLReport(
                     </div>
                     <div class="bg-black/30 p-2.5 rounded-xl border border-gold/30">
                         <i class="fa-solid fa-microchip text-gold text-base mb-0.5 block"></i>
-                        <span class="text-[9px] font-bold text-slate-200 uppercase block">AI Editorial Engine</span>
-                        <span class="text-[8px] text-slate-400">v5.0 Personalization</span>
+                        <span class="text-[9px] font-bold text-slate-200 uppercase block">Report Text</span>
+                        <span class="text-[8px] text-slate-400">AI-drafted from the scores</span>
                     </div>
                 </div>
             </div>
@@ -1604,7 +648,7 @@ export function buildClass10ExecutiveHTMLReport(
                             <i class="fa-solid fa-lock text-gold"></i> Confidentiality &amp; Data Privacy Notice
                         </h3>
                         <p class="text-[10.5px] text-slate-200 leading-relaxed">
-                            This psychometric diagnostic report (hereinafter referred to as "the Report") is a strictly confidential document prepared exclusively for <strong class="text-white">${name}</strong> and authorized stakeholders (parents/guardians, school counselors, and academic advisors). The Report contains sensitive psychological and cognitive profiling data derived from standardized psychometric instruments administered under controlled conditions. Unauthorized reproduction, distribution, or disclosure of this document — in whole or in part — is strictly prohibited and may constitute a violation of applicable data protection regulations.
+                            This psychometric diagnostic report (hereinafter referred to as "the Report") is a strictly confidential document prepared exclusively for <strong class="text-white">${name}</strong> and authorized stakeholders (parents/guardians, school counselors, and academic advisors). The Report contains sensitive psychological and cognitive profiling data derived from the student's answers to an online assessment. Unauthorized reproduction, distribution, or disclosure of this document — in whole or in part — is strictly prohibited and may constitute a violation of applicable data protection regulations.
                         </p>
                     </div>
 
@@ -1698,7 +742,7 @@ export function buildClass10ExecutiveHTMLReport(
                             <i class="fa-solid fa-copyright text-gold"></i> Intellectual Property &amp; Proprietary Rights
                         </h3>
                         <p class="text-[10.5px] text-slate-600 leading-relaxed">
-                            All assessment frameworks, diagnostic algorithms, scoring methodologies, editorial templates, and AI-powered personalization engines embedded within this Report are the proprietary intellectual property of <strong>CLARVO</strong> (hereinafter "the Organization"). The psychometric instruments, normative data models, and report generation pipelines are protected under applicable intellectual property laws.
+                            The question wording, scoring rules, report templates and software used to produce this Report are the intellectual property of <strong>CLARVO</strong> (hereinafter "the Organization"). The underlying models it draws on (the Big Five personality traits and Holland's RIASEC interest types) are published research frameworks and are not owned by the Organization.
                         </p>
                         <p class="text-[10.5px] text-slate-600 leading-relaxed">
                             No part of this Report — including the assessment architecture, scoring rubrics, editorial content, visual templates, or Chart.js data visualizations — may be reverse-engineered, replicated, reproduced, or distributed without the express prior written consent of the Organization.
@@ -1764,7 +808,7 @@ export function buildClass10ExecutiveHTMLReport(
                         <div class="flex items-start gap-1.5">
                             <i class="fa-solid fa-circle-exclamation text-maroon mt-0.5 text-[10px]"></i>
                             <p class="text-[9.5px] text-slate-600 leading-relaxed">
-                                <strong class="text-maroon">Limitation of Liability:</strong> CLARVO, its affiliates, psychometricians, editorial contributors, and technology partners shall not be held liable for any academic, career, financial, or personal decisions made solely based on the findings of this Report. The Organization strongly recommends consulting qualified career counselors and academic advisors before making final stream or career decisions.
+                                <strong class="text-maroon">Limitation of Liability:</strong> CLARVO, its affiliates, editorial contributors, and technology partners shall not be held liable for any academic, career, financial, or personal decisions made solely based on the findings of this Report. The Organization strongly recommends consulting qualified career counselors and academic advisors before making final stream or career decisions.
                             </p>
                         </div>
                     </div>
@@ -1831,69 +875,43 @@ export function buildClass10ExecutiveHTMLReport(
                         <!-- Phase I -->
                         <div class="bg-white px-3 py-2 rounded-xl border border-slate-200 shadow-sm flex flex-col h-full overflow-hidden">
                             <h4 class="font-extrabold text-[10px] text-maroon uppercase tracking-wider flex items-center gap-1 border-b border-slate-100 pb-1 mb-1 shrink-0">
-                                <i class="fa-solid fa-brain text-gold text-[9px]"></i> Phase I: Personality Architecture
+                                <i class="fa-solid fa-brain text-gold text-[9px]"></i> Phase I: Personality &amp; Values
                             </h4>
                             <div class="flex-1 space-y-0.5 text-[9px] overflow-hidden">
-                                <div class="flex justify-between text-slate-600"><span>Module 01 — Openness &amp; Abstract Curiosity</span><span class="font-bold text-maroon font-mono">12</span></div>
-                                <div class="flex justify-between text-slate-600"><span>Module 02 — Conscientiousness, Grit &amp; Execution</span><span class="font-bold text-maroon font-mono">13</span></div>
-                                <div class="flex justify-between text-slate-600"><span>Module 03 — Extraversion, Energy &amp; Sociability</span><span class="font-bold text-maroon font-mono">14</span></div>
-                                <div class="flex justify-between text-slate-600"><span>Module 04 — Agreeableness &amp; Harmony</span><span class="font-bold text-maroon font-mono">15</span></div>
-                                <div class="flex justify-between text-slate-600"><span>Module 05 — Emotional Stability &amp; Stress</span><span class="font-bold text-maroon font-mono">16</span></div>
-                                <div class="flex justify-between text-slate-600"><span>Module 06 — MBTI Sensing (Si vs Se)</span><span class="font-bold text-maroon font-mono">17</span></div>
-                                <div class="flex justify-between text-slate-600"><span>Module 07 — MBTI Intuition (Ni vs Ne)</span><span class="font-bold text-maroon font-mono">18</span></div>
-                                <div class="flex justify-between text-slate-600"><span>Module 08 — MBTI Thinking vs Feeling</span><span class="font-bold text-maroon font-mono">19</span></div>
-                                <div class="flex justify-between text-slate-600"><span>Module 09 — Locus of Control</span><span class="font-bold text-maroon font-mono">20</span></div>
-                                <div class="flex justify-between text-slate-600"><span>Module 10 — Risk Tolerance &amp; Ambiguity</span><span class="font-bold text-maroon font-mono">21</span></div>
+                                ${tocRows(1, 10)}
                             </div>
-                            <div class="mt-auto pt-1 border-t border-slate-100 text-[7.5px] text-slate-400 italic">Big Five · MBTI Stack · Locus of Control — Modules 01–10</div>
+                            <div class="mt-auto pt-1 border-t border-slate-100 text-[7.5px] text-slate-400 italic">Big Five personality · Career values — Modules 01–10</div>
                         </div>
 
                         <!-- Phase II -->
                         <div class="bg-white px-3 py-2 rounded-xl border border-slate-200 shadow-sm flex flex-col h-full overflow-hidden">
                             <h4 class="font-extrabold text-[10px] text-maroon uppercase tracking-wider flex items-center gap-1 border-b border-slate-100 pb-1 mb-1 shrink-0">
-                                <i class="fa-solid fa-calculator text-gold text-[9px]"></i> Phase II: Cognitive Processing
+                                <i class="fa-solid fa-calculator text-gold text-[9px]"></i> Phase II: Aptitude &amp; Interests
                             </h4>
                             <div class="flex-1 space-y-0.5 text-[9px] overflow-hidden">
-                                <div class="flex justify-between text-slate-600"><span>Module 11 — Fluid Intelligence &amp; Reasoning</span><span class="font-bold text-maroon font-mono">22</span></div>
-                                <div class="flex justify-between text-slate-600"><span>Module 12 — Crystallized Intelligence</span><span class="font-bold text-maroon font-mono">23</span></div>
-                                <div class="flex justify-between text-slate-600"><span>Module 13 — Spatial-Visual Intelligence</span><span class="font-bold text-maroon font-mono">24</span></div>
-                                <div class="flex justify-between text-slate-600"><span>Module 14 — Logical-Mathematical</span><span class="font-bold text-maroon font-mono">25</span></div>
-                                <div class="flex justify-between text-slate-600"><span>Module 15 — Linguistic-Verbal Intelligence</span><span class="font-bold text-maroon font-mono">26</span></div>
-                                <div class="flex justify-between text-slate-600"><span>Module 16 — Systemic &amp; Systems Thinking</span><span class="font-bold text-maroon font-mono">27</span></div>
-                                <div class="flex justify-between text-slate-600"><span>Module 17 — Creative Synthesis &amp; Lateral</span><span class="font-bold text-maroon font-mono">28</span></div>
-                                <div class="flex justify-between text-slate-600"><span>Module 18 — Critical Thinking &amp; Bias Audit</span><span class="font-bold text-maroon font-mono">29</span></div>
-                                <div class="flex justify-between text-slate-600"><span>Module 19 — Processing Speed &amp; Endurance</span><span class="font-bold text-maroon font-mono">30</span></div>
-                                <div class="flex justify-between text-slate-600"><span>Module 20 — Metacognition &amp; Self-Auditing</span><span class="font-bold text-maroon font-mono">31</span></div>
+                                ${tocRows(11, 21)}
                             </div>
-                            <div class="mt-auto pt-1 border-t border-slate-100 text-[7.5px] text-slate-400 italic">Gf · Gc · Spatial · Logic · Verbal · Systems — Modules 11–20</div>
+                            <div class="mt-auto pt-1 border-t border-slate-100 text-[7.5px] text-slate-400 italic">Aptitude · Holland interests (RIASEC) — Modules 11–21</div>
                         </div>
 
                         <!-- Phase III -->
                         <div class="bg-white px-3 py-2 rounded-xl border border-slate-200 shadow-sm flex flex-col h-full overflow-hidden">
                             <h4 class="font-extrabold text-[10px] text-maroon uppercase tracking-wider flex items-center gap-1 border-b border-slate-100 pb-1 mb-1 shrink-0">
-                                <i class="fa-solid fa-eye text-gold text-[9px]"></i> Phase III: Learning &amp; Execution
+                                <i class="fa-solid fa-eye text-gold text-[9px]"></i> Phase III: Learning &amp; Study
                             </h4>
                             <div class="space-y-0.5 text-[9px]">
-                                <div class="flex justify-between text-slate-600"><span>Module 21 — VARK Visual &amp; Diagrammatic</span><span class="font-bold text-maroon font-mono">32</span></div>
-                                <div class="flex justify-between text-slate-600"><span>Module 22 — VARK Auditory &amp; Verbal</span><span class="font-bold text-maroon font-mono">33</span></div>
-                                <div class="flex justify-between text-slate-600"><span>Module 23 — VARK Read/Write &amp; Textual</span><span class="font-bold text-maroon font-mono">34</span></div>
-                                <div class="flex justify-between text-slate-600"><span>Module 24 — VARK Kinesthetic &amp; Experiential</span><span class="font-bold text-maroon font-mono">35</span></div>
-                                <div class="flex justify-between text-slate-600"><span>Module 25 — Memory Systems &amp; Retrieval</span><span class="font-bold text-maroon font-mono">36</span></div>
-                                <div class="flex justify-between text-slate-600"><span>Module 26 — Time Management &amp; Scheduling</span><span class="font-bold text-maroon font-mono">37</span></div>
-                                <div class="flex justify-between text-slate-600"><span>Module 27 — Exam Anxiety &amp; Somatic Readiness</span><span class="font-bold text-maroon font-mono">38</span></div>
-                                <div class="flex justify-between text-slate-600"><span>Module 28 — Spatial Navigation &amp; Kinematics</span><span class="font-bold text-maroon font-mono">39</span></div>
+                                ${tocRows(22, 28)}
                             </div>
-                            <div class="mt-auto pt-1 border-t border-slate-100 text-[7.5px] text-slate-400 italic">VARK · Memory · Time Mgmt · Exam Readiness · Spatial — Modules 21–28</div>
+                            <div class="mt-auto pt-1 border-t border-slate-100 text-[7.5px] text-slate-400 italic">Learning style · Study habits · Exam pressure — Modules 22–28</div>
                         </div>
 
                         <!-- Phase IV, Phase V & Closing -->
                         <div class="bg-white px-3 py-2 rounded-xl border border-slate-200 shadow-sm flex flex-col h-full overflow-hidden">
                             <h4 class="font-extrabold text-[10px] text-maroon uppercase tracking-wider flex items-center gap-1 border-b border-slate-100 pb-0.5 mb-0.5 shrink-0">
-                                <i class="fa-solid fa-compass text-gold text-[9px]"></i> ${variant === 'senior' ? 'Phase IV: Degree & Career Specialization' : variant === 'junior' ? 'Phase IV: Exploratory Vectors & Alignment' : 'Phase IV: Stream & Career Alignment'}
+                                <i class="fa-solid fa-compass text-gold text-[9px]"></i> ${modules[28].phase}
                             </h4>
                             <div class="space-y-0.5 text-[8.5px]">
-                                <div class="flex justify-between text-slate-600"><span>Module 29 — Career Interest Mapping (RIASEC)</span><span class="font-bold text-maroon font-mono">40</span></div>
-                                <div class="flex justify-between text-slate-600"><span>Module 30 — Integrated Career Fitment</span><span class="font-bold text-maroon font-mono">41</span></div>
+                                ${tocRows(29, 30)}
                                 <div class="flex justify-between text-slate-600"><span>Executive Profile Synthesis</span><span class="font-bold text-maroon font-mono">42</span></div>
                             </div>
                             <h4 class="font-extrabold text-[9px] text-maroon uppercase tracking-wider flex items-center gap-1 border-b border-slate-100 pb-0.5 mb-0.5 mt-0.5 shrink-0">
@@ -1938,7 +956,7 @@ export function buildClass10ExecutiveHTMLReport(
 
                 <!-- Footer -->
                 <div class="border-t border-slate-200 pt-2 flex items-center justify-between text-[10px] text-slate-500 font-medium shrink-0">
-                    <span>Diagnostic Engine: CLARVO ${variant === 'senior' ? 'Class 12 Pre-University' : variant === 'junior' ? 'Junior Exploratory' : 'Class 10'} Matrix v5.0</span>
+                    <span>Assessment: CLARVO ${variantConfig.shortStageLabel} Psychometric Assessment</span>
                     <span>Confidential Report for ${name}</span>
                 </div>
             </div>
@@ -1970,7 +988,7 @@ export function buildClass10ExecutiveHTMLReport(
                             <i class="fa-solid fa-user-graduate text-gold"></i> Dedicated to the Candidate: ${name}
                         </h3>
                         <p class="text-[11px] text-slate-700 leading-relaxed">
-                            We extend our heartfelt appreciation to <strong>${name}</strong> for undertaking this rigorous, multi-dimensional psychometric assessment with sincere diligence, intellectual curiosity, and self-reflection. Completing a 30-module diagnostic demands sustained cognitive focus and authentic self-assessment. The insights compiled within this dossier reflect your true behavioral archetype, cognitive agility, and unique learning potential.
+                            Thank you, <strong>${name}</strong>, for completing this assessment. The results in this report come entirely from your own answers. They describe how you answered on the day, so read them as a helpful guide to your strengths, interests and next steps, not as a fixed label.
                         </p>
                     </div>
 
@@ -1997,10 +1015,10 @@ export function buildClass10ExecutiveHTMLReport(
                     <!-- Research Board -->
                     <div class="bg-maroon-dark text-white px-4 py-3 rounded-2xl border border-gold shadow-md shrink-0">
                         <h4 class="font-bold text-xs text-gold border-b border-gold/30 pb-1 mb-2 flex items-center gap-2">
-                            <i class="fa-solid fa-award text-gold"></i> CLARVO Psychometric Research Board
+                            <i class="fa-solid fa-award text-gold"></i> About This Report
                         </h4>
                         <p class="text-[11px] text-slate-200 leading-relaxed">
-                            This executive diagnostic report was engineered by the CLARVO Psychometric Research Division in collaboration with educational strategists and behavioral data scientists. Built upon standardized global psychometric frameworks (CBSE, ICSE, IB, Cambridge), this dossier utilizes advanced normative algorithms to deliver publication-quality career stream guidance.
+                            This report was produced by CLARVO from the student's answers to the assessment. It uses widely used frameworks (the Big Five personality traits, Holland's RIASEC interest types and learning-style preferences) together with aptitude questions written for Indian school students. Scores are percentages of the student's own answers and are not compared with a norm group.
                         </p>
                     </div>
 
@@ -2013,11 +1031,11 @@ export function buildClass10ExecutiveHTMLReport(
                             </h4>
                             <div class="grid grid-cols-3 gap-x-4 gap-y-1 text-[9.5px] text-slate-600">
                                 <div class="flex items-start gap-1.5"><i class="fa-solid fa-circle-check text-gold mt-0.5 text-[8px] shrink-0"></i><span><strong class="text-maroon">Big Five Model</strong> — Openness, Conscientiousness, Extraversion, Agreeableness, Stability</span></div>
-                                <div class="flex items-start gap-1.5"><i class="fa-solid fa-circle-check text-gold mt-0.5 text-[8px] shrink-0"></i><span><strong class="text-maroon">MBTI Cognitive Stack</strong> — Sensing, Intuition, Thinking &amp; Feeling preferences</span></div>
+                                <div class="flex items-start gap-1.5"><i class="fa-solid fa-circle-check text-gold mt-0.5 text-[8px] shrink-0"></i><span><strong class="text-maroon">Career Values</strong> — what matters most to you in future work</span></div>
                                 <div class="flex items-start gap-1.5"><i class="fa-solid fa-circle-check text-gold mt-0.5 text-[8px] shrink-0"></i><span><strong class="text-maroon">VARK Modalities</strong> — Visual, Auditory, Read/Write, Kinesthetic profiling</span></div>
-                                <div class="flex items-start gap-1.5"><i class="fa-solid fa-circle-check text-gold mt-0.5 text-[8px] shrink-0"></i><span><strong class="text-maroon">Aptitude Battery</strong> — Fluid reasoning, spatial, numerical, verbal &amp; processing speed</span></div>
+                                <div class="flex items-start gap-1.5"><i class="fa-solid fa-circle-check text-gold mt-0.5 text-[8px] shrink-0"></i><span><strong class="text-maroon">Aptitude Questions</strong> — reasoning, verbal, numerical and spatial</span></div>
                                 <div class="flex items-start gap-1.5"><i class="fa-solid fa-circle-check text-gold mt-0.5 text-[8px] shrink-0"></i><span><strong class="text-maroon">RIASEC Career Mapping</strong> — Holland codes aligned with CBSE, ICSE, IB electives</span></div>
-                                <div class="flex items-start gap-1.5"><i class="fa-solid fa-circle-check text-gold mt-0.5 text-[8px] shrink-0"></i><span><strong class="text-maroon">Metacognition &amp; Grit</strong> — Locus of control, growth mindset, risk tolerance</span></div>
+                                <div class="flex items-start gap-1.5"><i class="fa-solid fa-circle-check text-gold mt-0.5 text-[8px] shrink-0"></i><span><strong class="text-maroon">Study Guidance</strong> — habits, exam pressure and learning with others</span></div>
                             </div>
                         </div>
                         <!-- How to Use This Report -->
@@ -2027,7 +1045,7 @@ export function buildClass10ExecutiveHTMLReport(
                             </h4>
                             <div class="grid grid-cols-2 gap-x-5 gap-y-1 text-[9.5px] text-slate-600">
                                 <div class="flex items-start gap-1.5"><i class="fa-solid fa-arrow-right text-gold mt-0.5 text-[8px] shrink-0"></i><span><strong class="text-maroon">Start with Section 09</strong> — the Executive Snapshot gives you the overall stream fitment in one view.</span></div>
-                                <div class="flex items-start gap-1.5"><i class="fa-solid fa-arrow-right text-gold mt-0.5 text-[8px] shrink-0"></i><span><strong class="text-maroon">Read Phase I &amp; II</strong> — understand your personality and cognitive wiring before reviewing careers.</span></div>
+                                <div class="flex items-start gap-1.5"><i class="fa-solid fa-arrow-right text-gold mt-0.5 text-[8px] shrink-0"></i><span><strong class="text-maroon">Read Phase I &amp; II</strong> — understand your personality, values, aptitude and interests before reviewing careers.</span></div>
                                 <div class="flex items-start gap-1.5"><i class="fa-solid fa-arrow-right text-gold mt-0.5 text-[8px] shrink-0"></i><span><strong class="text-maroon">Review Phase III</strong> — align your learning style with study strategies recommended per module.</span></div>
                                 <div class="flex items-start gap-1.5"><i class="fa-solid fa-arrow-right text-gold mt-0.5 text-[8px] shrink-0"></i><span><strong class="text-maroon">Action Plan (Page 49)</strong> — implement the 90-day strategic roadmap with your parents and counselor.</span></div>
                             </div>
@@ -2094,7 +1112,7 @@ export function buildClass10ExecutiveHTMLReport(
                     </p>
 
                     <p>
-                        This comprehensive ${totalReportPages}-page dossier has been custom-generated specifically for you, <strong>${firstName}</strong>. Inside, you will find an exhaustive 30-module analysis detailing:
+                        This ${totalReportPages}-page report was generated from your own answers, <strong>${firstName}</strong>. Its 30 modules cover:
                     </p>
 
                     <ul class="grid grid-cols-1 sm:grid-cols-2 gap-2 font-medium text-[11px] text-slate-800 my-1">
@@ -2104,7 +1122,7 @@ export function buildClass10ExecutiveHTMLReport(
                         </li>
                         <li class="flex items-center gap-2 bg-white p-2 rounded-lg border border-slate-200">
                             <i class="fa-solid fa-calculator text-gold text-xs"></i>
-                            <span>Fluid & Quantitative Aptitude Spectrum</span>
+                            <span>Reasoning, Verbal, Numerical &amp; Spatial Aptitude</span>
                         </li>
                         <li class="flex items-center gap-2 bg-white p-2 rounded-lg border border-slate-200">
                             <i class="fa-solid fa-eye text-gold text-xs"></i>
@@ -2112,18 +1130,18 @@ export function buildClass10ExecutiveHTMLReport(
                         </li>
                         <li class="flex items-center gap-2 bg-white p-2 rounded-lg border border-slate-200">
                             <i class="fa-solid fa-heart-pulse text-gold text-xs"></i>
-                            <span>Emotional Intelligence & Stress Buffering</span>
+                            <span>Holland Career Interests (RIASEC) &amp; Values</span>
                         </li>
                     </ul>
 
                     <p>
-                        We encourage you to read every page of this report thoughtfully alongside your parents, teachers, and school counselors. Use the strategic protocols provided in each module to double your study efficiency, build exam resilience, and confidently select the path that best unleashes your full potential.
+                        We encourage you to read every page of this report thoughtfully alongside your parents, teachers, and school counselors. Use the study tips in each module, and treat the results as a starting point for decisions, not a final verdict.
                     </p>
 
                     <div class="pt-2 border-t border-slate-200 flex items-center justify-between">
                         <div>
                             <p class="font-extrabold text-maroon text-xs">Warmest Regards & Academic Success,</p>
-                            <p class="text-[10px] text-slate-600 font-semibold">The CLARVO Psychometric & Academic Advisory Board</p>
+                            <p class="text-[10px] text-slate-600 font-semibold">The CLARVO Counselling Team</p>
                         </div>
                         <div class="text-right font-serif italic text-gold-dark font-bold text-xs">
                             CLARVO 2026
@@ -2150,9 +1168,9 @@ export function buildClass10ExecutiveHTMLReport(
                         </div>
                         <div>
                             <h2 class="text-lg font-extrabold text-slate-900 uppercase tracking-wider">
-                                About This Psychometric Assessment Matrix
+                                About This Assessment
                             </h2>
-                            <p class="text-[11px] text-slate-500 font-medium">Architectural Diagnostic Matrix &amp; Multi-Phase Evaluation Framework</p>
+                            <p class="text-[11px] text-slate-500 font-medium">What was measured and how the report is organised</p>
                         </div>
                     </div>
                     <span class="text-[11px] font-extrabold text-blue-700 bg-blue-50 border border-blue-200 px-2.5 py-0.5 rounded-full uppercase">Page 07</span>
@@ -2171,8 +1189,8 @@ export function buildClass10ExecutiveHTMLReport(
                                 <div class="w-8 h-8 rounded-lg bg-blue-600 text-white font-extrabold flex items-center justify-center text-xs shadow-sm mb-1.5 tracking-wider">
                                     P1
                                 </div>
-                                <h4 class="font-extrabold text-blue-800 text-[11px] uppercase tracking-wide">Phase I: Personality</h4>
-                                <p class="text-[10px] text-slate-600 mt-0.5 leading-tight">Evaluates Big Five dimensions (Openness, Conscientiousness, Extraversion, Agreeableness, Emotional Stability) &amp; behavioral drivers.</p>
+                                <h4 class="font-extrabold text-blue-800 text-[11px] uppercase tracking-wide">Phase I: Personality &amp; Values</h4>
+                                <p class="text-[10px] text-slate-600 mt-0.5 leading-tight">The five Big Five traits (Openness, Conscientiousness, Extraversion, Agreeableness, Emotional Stability) and your career values.</p>
                             </div>
                             <span class="text-[9px] font-bold text-blue-700 bg-blue-100/70 border border-blue-200 px-2 py-0.5 rounded text-center block mt-1">Modules 01–10</span>
                         </div>
@@ -2183,10 +1201,10 @@ export function buildClass10ExecutiveHTMLReport(
                                 <div class="w-8 h-8 rounded-lg bg-indigo-600 text-white font-extrabold flex items-center justify-center text-xs shadow-sm mb-1.5 tracking-wider">
                                     P2
                                 </div>
-                                <h4 class="font-extrabold text-indigo-800 text-[11px] uppercase tracking-wide">Phase II: Cognitive</h4>
-                                <p class="text-[10px] text-slate-600 mt-0.5 leading-tight">Measures Fluid Logic (Gf), Quantitative Reasoning, Verbal Comprehension, Spatial Visualization, and Working Memory.</p>
+                                <h4 class="font-extrabold text-indigo-800 text-[11px] uppercase tracking-wide">Phase II: Aptitude &amp; Interests</h4>
+                                <p class="text-[10px] text-slate-600 mt-0.5 leading-tight">Percentage correct in reasoning, verbal, numerical and spatial questions, and your six Holland interest scores.</p>
                             </div>
-                            <span class="text-[9px] font-bold text-indigo-700 bg-indigo-100/70 border border-indigo-200 px-2 py-0.5 rounded text-center block mt-1">Modules 11–20</span>
+                            <span class="text-[9px] font-bold text-indigo-700 bg-indigo-100/70 border border-indigo-200 px-2 py-0.5 rounded text-center block mt-1">Modules 11–21</span>
                         </div>
 
                         <!-- Phase III -->
@@ -2195,10 +1213,10 @@ export function buildClass10ExecutiveHTMLReport(
                                 <div class="w-8 h-8 rounded-lg bg-cyan-700 text-white font-extrabold flex items-center justify-center text-xs shadow-sm mb-1.5 tracking-wider">
                                     P3
                                 </div>
-                                <h4 class="font-extrabold text-cyan-900 text-[11px] uppercase tracking-wide">Phase III: Execution</h4>
-                                <p class="text-[10px] text-slate-600 mt-0.5 leading-tight">Identifies VARK sensory study modalities, Grit, Time Blocking, Exam Arousal Optimization, and Spatial Kinematics.</p>
+                                <h4 class="font-extrabold text-cyan-900 text-[11px] uppercase tracking-wide">Phase III: Learning &amp; Study</h4>
+                                <p class="text-[10px] text-slate-600 mt-0.5 leading-tight">Your preferred study methods (VARK), plus study habits, exam pressure and learning with others.</p>
                             </div>
-                            <span class="text-[9px] font-bold text-cyan-800 bg-cyan-100/70 border border-cyan-200 px-2 py-0.5 rounded text-center block mt-1">Modules 21–28</span>
+                            <span class="text-[9px] font-bold text-cyan-800 bg-cyan-100/70 border border-cyan-200 px-2 py-0.5 rounded text-center block mt-1">Modules 22–28</span>
                         </div>
 
                         <!-- Phase IV -->
@@ -2208,7 +1226,7 @@ export function buildClass10ExecutiveHTMLReport(
                                     P4
                                 </div>
                                 <h4 class="font-extrabold text-slate-900 text-[11px] uppercase tracking-wide">Phase IV: Alignment</h4>
-                                <p class="text-[10px] text-slate-600 mt-0.5 leading-tight">${variant === 'senior' ? 'Holland RIASEC Interest Mapping & Degree Specialization across STEM, Business, Law, Design, and Social Sciences.' : variant === 'junior' ? 'Holland RIASEC Interest Mapping & Foundational Vectors across STEM Discovery, Creative Arts, and Interdisciplinary Inquiry.' : 'Holland RIASEC Interest Mapping & Master Stream Integration across PCM, PCB, Commerce, and Humanities pathways.'}</p>
+                                <p class="text-[10px] text-slate-600 mt-0.5 leading-tight">${variant === 'senior' ? 'Your interest profile and how your results fit degree options across STEM, business, law, design and social sciences.' : variant === 'junior' ? 'Your interest profile and the areas worth exploring next across STEM, creative arts and other subjects.' : 'Your interest profile and how your results fit the PCM, PCB, Commerce and Humanities streams.'}</p>
                             </div>
                             <span class="text-[9px] font-bold text-slate-800 bg-slate-200/70 border border-slate-300 px-2 py-0.5 rounded text-center block mt-1">Modules 29–30</span>
                         </div>
@@ -2238,7 +1256,7 @@ export function buildClass10ExecutiveHTMLReport(
 
                 <!-- Footer Badge -->
                 <div class="border-t border-slate-200 pt-2 flex items-center justify-between text-[11px] text-slate-500 font-medium shrink-0">
-                    <span>Diagnostic Engine: CLARVO ${variant === 'senior' ? 'Class 12 Pre-University' : variant === 'junior' ? 'Junior Exploratory' : 'Class 10'} Matrix v5.0</span>
+                    <span>Assessment: CLARVO ${variantConfig.shortStageLabel} Psychometric Assessment</span>
                     <span>Confidential Report for ${name}</span>
                 </div>
             </div>
@@ -2257,7 +1275,7 @@ export function buildClass10ExecutiveHTMLReport(
                             <h2 class="text-lg font-extrabold text-maroon-dark uppercase tracking-wider">
                                 Assessment Methodology & Psychometric Validity
                             </h2>
-                            <p class="text-[11px] text-slate-600">Scientific Standardization, Normative Metrics & AI Synthesis</p>
+                            <p class="text-[11px] text-slate-600">How the scores were calculated and how the report was written</p>
                         </div>
                     </div>
                     <span class="text-[11px] font-extrabold text-maroon bg-gold/20 border border-gold px-2.5 py-0.5 rounded-full uppercase">Page 08</span>
@@ -2269,19 +1287,19 @@ export function buildClass10ExecutiveHTMLReport(
                         <!-- Section 1 -->
                         <div class="bg-cream p-4 rounded-2xl border border-gold/40 shadow-sm space-y-2">
                             <h3 class="font-extrabold text-xs text-maroon flex items-center gap-1.5 border-b border-slate-200 pb-1.5">
-                                <i class="fa-solid fa-square-poll-vertical text-gold"></i> Psychometric Validity & Reliability
+                                <i class="fa-solid fa-square-poll-vertical text-gold"></i> How the Scores Were Calculated
                             </h3>
                             <p class="text-[11px] text-slate-700 leading-relaxed">
                                 ${variantConfig.methodologyDescription}
                             </p>
                             <div class="bg-white p-2.5 rounded-xl border border-slate-200 space-y-1 text-[11px]">
                                 <div class="flex justify-between">
-                                    <span class="font-bold text-slate-700">Assessment Standardization:</span>
-                                    <span class="font-extrabold text-emerald-600">Educational Guidance Norm-Referenced</span>
+                                    <span class="font-bold text-slate-700">Score type:</span>
+                                    <span class="font-extrabold text-emerald-600">Percentage of the student's own answers</span>
                                 </div>
                                 <div class="flex justify-between">
-                                    <span class="font-bold text-slate-700">Construct Mapping:</span>
-                                    <span class="font-extrabold text-maroon">Multi-Dimensional Factor Analysis</span>
+                                    <span class="font-bold text-slate-700">Compared with other students:</span>
+                                    <span class="font-extrabold text-maroon">No (scores are not percentiles)</span>
                                 </div>
                             </div>
                         </div>
@@ -2289,31 +1307,27 @@ export function buildClass10ExecutiveHTMLReport(
                         <!-- Section 2 -->
                         <div class="bg-cream p-4 rounded-2xl border border-gold/40 shadow-sm space-y-2">
                             <h3 class="font-extrabold text-xs text-maroon flex items-center gap-1.5 border-b border-slate-200 pb-1.5">
-                                <i class="fa-solid fa-chart-area text-gold"></i> Percentile & Normative Distribution
+                                <i class="fa-solid fa-chart-area text-gold"></i> How to Read the Scores
                             </h3>
                             <p class="text-[11px] text-slate-700 leading-relaxed">
-                                Candidate scores are normalized into standard percentile ranks relative to ${variantConfig.shortStageLabel} peers using Gaussian distribution bell-curve modeling:
+                                Aptitude scores are the percentage of questions answered correctly. Personality scores run from 0 to 100, where a student who answers "Neutral" to every statement scores about 40. Interest, learning-style and values scores show how often the student picked each kind of option when it was offered. Use the bands below as a guide, not a ranking:
                             </p>
                             <div class="space-y-1 text-[10px]">
                                 <div class="flex items-center justify-between p-1 bg-white rounded border border-slate-200">
-                                    <span class="font-bold text-emerald-700">90th–99th Percentile:</span>
-                                    <span class="text-slate-600">Superior / Exceptional Capacity</span>
+                                    <span class="font-bold text-emerald-700">75–100%:</span>
+                                    <span class="text-slate-600">A clear strength</span>
                                 </div>
                                 <div class="flex items-center justify-between p-1 bg-white rounded border border-slate-200">
-                                    <span class="font-bold text-maroon">75th–89th Percentile:</span>
-                                    <span class="text-slate-600">High / Advanced Proficiency</span>
+                                    <span class="font-bold text-slate-800">50–74%:</span>
+                                    <span class="text-slate-600">Solid</span>
                                 </div>
                                 <div class="flex items-center justify-between p-1 bg-white rounded border border-slate-200">
-                                    <span class="font-bold text-slate-800">50th–74th Percentile:</span>
-                                    <span class="text-slate-600">Above Average / Solid Baseline</span>
+                                    <span class="font-bold text-amber-700">25–49%:</span>
+                                    <span class="text-slate-600">Developing</span>
                                 </div>
                                 <div class="flex items-center justify-between p-1 bg-white rounded border border-slate-200">
-                                    <span class="font-bold text-amber-700">25th–49th Percentile:</span>
-                                    <span class="text-slate-600">Moderate / Developing Capacity</span>
-                                </div>
-                                <div class="flex items-center justify-between p-1 bg-white rounded border border-slate-200">
-                                    <span class="font-bold text-blue-800">1st–24th Percentile:</span>
-                                    <span class="text-slate-600">Foundational / Structured Support</span>
+                                    <span class="font-bold text-blue-800">0–24%:</span>
+                                    <span class="text-slate-600">An area to build with support</span>
                                 </div>
                             </div>
                         </div>
@@ -2323,10 +1337,10 @@ export function buildClass10ExecutiveHTMLReport(
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-1.5">
                             <h4 class="font-bold text-[11px] text-maroon uppercase tracking-wider flex items-center gap-1.5">
-                                <i class="fa-solid fa-robot text-gold"></i> AI Editorial Intelligence Engine
+                                <i class="fa-solid fa-robot text-gold"></i> How the Report Text Is Written
                             </h4>
                             <p class="text-[11px] text-slate-600 leading-relaxed">
-                                The dynamic narrative in this report is synthesized by our AI Editorial Engine v5.0. It converts multi-dimensional score vectors into candidate-specific growth protocols, personalized recommendations, and parent/teacher advisories.
+                                The written explanations are drafted by an AI language model from the student's scores, then checked automatically against those scores. If the AI service is unavailable, a fixed template that follows the same scores is used. The scores themselves are never produced by AI.
                             </p>
                         </div>
 
@@ -2343,13 +1357,13 @@ export function buildClass10ExecutiveHTMLReport(
 
                 <!-- Footer Banner -->
                 <div class="bg-maroon-dark text-white p-3 rounded-xl flex items-center justify-between text-xs shrink-0">
-                    <span class="font-medium text-slate-200 text-[11px]"><i class="fa-solid fa-circle-check text-gold mr-1.5"></i> Fully Verified &amp; Norm-Referenced ${variantConfig.shortStageLabel} Assessment Matrix</span>
+                    <span class="font-medium text-slate-200 text-[11px]"><i class="fa-solid fa-circle-check text-gold mr-1.5"></i> Every score in this report is calculated from ${firstName}'s own answers</span>
                     <span class="font-mono text-gold text-[10px] font-bold">Ref: #${rid}</span>
                 </div>
             </div>
         </section>
 
-        <!-- PAGE 6: VERIFIED CANDIDATE DIAGNOSTIC PROFILE HERO -->
+        <!-- PAGE 6: STUDENT PROFILE HERO -->
         <section class="as-report-page avoid-break" id="page-9" data-page="9">
             <div style="min-height: 273mm; height: 273mm;" class="maroon-gradient rounded-3xl p-6 sm:p-7 text-white shadow-2xl relative overflow-hidden border-4 border-gold h-full flex flex-col justify-between">
                 <!-- Background Ambient Glow -->
@@ -2358,7 +1372,7 @@ export function buildClass10ExecutiveHTMLReport(
                 <!-- Top Header Bar -->
                 <div class="flex items-center justify-between border-b border-gold/40 pb-3 shrink-0">
                     <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-gold/20 border border-gold/40 text-gold-light text-xs font-semibold uppercase tracking-wider">
-                        <i class="fa-solid fa-user-check text-gold"></i> Verified ${variantConfig.shortStageLabel} Diagnostic Profile
+                        <i class="fa-solid fa-user-check text-gold"></i> ${variantConfig.shortStageLabel} Results Profile
                     </div>
                     <span class="text-xs font-mono text-gold-light">Ref: #${rid}</span>
                 </div>
@@ -2369,19 +1383,19 @@ export function buildClass10ExecutiveHTMLReport(
                         ${name}
                     </h1>
                     <p class="text-gold text-sm sm:text-base font-bold">
-                        Primary Archetype: ${topCareer.toUpperCase()}
+                        Top-ranked option: ${topCareer.toUpperCase()}
                     </p>
                     <p class="text-slate-200 text-xs sm:text-sm leading-relaxed max-w-3xl">
-                        ${firstName}, your diagnostic profile reflects a high-capacity cognitive architecture and personalized stream alignment matrix. Below is your verified ${careerFitmentList.length}-stream compatibility breakdown and core competency scores.
+                        ${firstName}, below are your ${careerFitmentList.length} ranked options and your core scores, all calculated from your answers.
                     </p>
                 </div>
 
                 <!-- Core Competency & Score Seals Row -->
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 shrink-0 my-1.5">
                     <div class="bg-obsidian/70 p-3.5 sm:p-4 rounded-2xl border border-gold/40 text-center space-y-1 backdrop-blur-sm">
-                        <span class="text-[10px] text-slate-300 uppercase font-bold block">Overall Competency</span>
+                        <span class="text-[10px] text-slate-300 uppercase font-bold block">Overall Aptitude</span>
                         <div class="text-2xl sm:text-3xl font-extrabold text-gold">${aptOverall}%</div>
-                        <span class="text-[10px] text-emerald-400 font-semibold"><i class="fa-solid fa-circle-check"></i> Top ${formatOrdinal(Math.max(1, 100 - Math.round(aptOverall * 0.96)))} %ile Candidate</span>
+                        <span class="text-[10px] text-emerald-400 font-semibold">Average of the aptitude areas</span>
                     </div>
 
                     <div class="bg-obsidian/70 p-3.5 sm:p-4 rounded-2xl border border-gold/40 text-center space-y-1 backdrop-blur-sm">
@@ -2393,7 +1407,7 @@ export function buildClass10ExecutiveHTMLReport(
                     <div class="bg-obsidian/70 p-3.5 sm:p-4 rounded-2xl border border-gold/40 text-center space-y-1 backdrop-blur-sm">
                         <span class="text-[10px] text-slate-300 uppercase font-bold block">VARK Primary Modality</span>
                         <div class="text-2xl sm:text-3xl font-extrabold text-white">${topVarkLabel}</div>
-                        <span class="text-[10px] text-emerald-400 font-semibold">High Retention Strategy</span>
+                        <span class="text-[10px] text-emerald-400 font-semibold">Most-chosen learning style</span>
                     </div>
                 </div>
 
@@ -2401,7 +1415,7 @@ export function buildClass10ExecutiveHTMLReport(
                 <div class="bg-obsidian/60 p-4 sm:p-4.5 rounded-2xl border border-gold/40 space-y-2.5 shrink-0 my-1.5 backdrop-blur-sm">
                     <div class="flex justify-between items-center border-b border-gold/30 pb-1.5">
                         <span class="text-xs font-bold text-gold uppercase tracking-wider">${variantConfig.variant === 'senior' ? 'Undergraduate & Career Stream Fitment Matrix' : variantConfig.variant === 'junior' ? 'Exploratory Academic Stream Fitment Matrix' : 'Class 11 Academic Stream Fitment Matrix'}</span>
-                        <span class="text-[10px] text-slate-300">Normative Score Matching</span>
+                        <span class="text-[10px] text-slate-300">Interests, personality and aptitude combined</span>
                     </div>
                     <div class="grid ${careerFitmentList.length >= 5 ? 'grid-cols-5' : 'grid-cols-4'} gap-2 sm:gap-2.5 text-xs">
                         ${careerFitmentList.map((c, i) => `
@@ -2417,16 +1431,16 @@ export function buildClass10ExecutiveHTMLReport(
                 <!-- Diagnostic Indicators Snapshot Box -->
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs shrink-0 pt-2.5 pb-1 border-t border-white/20">
                     <div>
-                        <span class="text-gold-light block font-semibold text-[10px] uppercase">Fluid Logic (Gf)</span>
-                        <span class="font-bold text-white text-sm">${reasSc}% Percentile</span>
+                        <span class="text-gold-light block font-semibold text-[10px] uppercase">Reasoning</span>
+                        <span class="font-bold text-white text-sm">${reasSc}%</span>
                     </div>
                     <div>
                         <span class="text-gold-light block font-semibold text-[10px] uppercase">Conscientiousness</span>
-                        <span class="font-bold text-white text-sm">${cSc}% Percentile</span>
+                        <span class="font-bold text-white text-sm">${cSc}%</span>
                     </div>
                     <div>
-                        <span class="text-gold-light block font-semibold text-[10px] uppercase">Openness Index</span>
-                        <span class="font-bold text-white text-sm">${oSc}% Percentile</span>
+                        <span class="text-gold-light block font-semibold text-[10px] uppercase">Openness</span>
+                        <span class="font-bold text-white text-sm">${oSc}%</span>
                     </div>
                     <div>
                         <span class="text-gold-light block font-semibold text-[10px] uppercase">Assessment Date</span>
@@ -2445,7 +1459,7 @@ export function buildClass10ExecutiveHTMLReport(
                         <h2 class="text-lg font-extrabold text-maroon-dark uppercase tracking-wider flex items-center gap-2">
                             <i class="fa-solid fa-chart-pie text-gold"></i> Master Visual Analytics Dashboard — Part I
                         </h2>
-                        <p class="text-xs text-slate-600">8-Pillar Competency Radar & Cognitive Capacity Array Analysis</p>
+                        <p class="text-xs text-slate-600">Personality and aptitude scores at a glance</p>
                     </div>
                     <span class="text-xs font-extrabold text-maroon bg-gold/20 border border-gold px-3 py-1 rounded-full uppercase">Visual Analytics 01</span>
                 </div>
@@ -2454,7 +1468,7 @@ export function buildClass10ExecutiveHTMLReport(
                 <div class="grid grid-cols-2 gap-4 shrink-0">
                     <!-- Chart 1: Master Radar -->
                     <div class="bg-cream/60 p-4 rounded-2xl border border-gold/30 h-[300px] flex flex-col justify-between print-card shadow-sm">
-                        <h4 class="text-xs font-extrabold text-maroon uppercase tracking-wider text-center mb-1">8-Pillar Competency Radar</h4>
+                        <h4 class="text-xs font-extrabold text-maroon uppercase tracking-wider text-center mb-1">Personality &amp; Aptitude Profile</h4>
                         <div class="relative w-full h-[220px] flex items-center justify-center">
                             <canvas id="masterRadarChart"></canvas>
                         </div>
@@ -2462,7 +1476,7 @@ export function buildClass10ExecutiveHTMLReport(
 
                     <!-- Chart 2: Cognitive Array -->
                     <div class="bg-cream/60 p-4 rounded-2xl border border-gold/30 h-[300px] flex flex-col justify-between print-card shadow-sm">
-                        <h4 class="text-xs font-extrabold text-maroon uppercase tracking-wider text-center mb-1">Cognitive Capacity Array (Gf, Gc & Spatial)</h4>
+                        <h4 class="text-xs font-extrabold text-maroon uppercase tracking-wider text-center mb-1">Aptitude Scores</h4>
                         <div class="relative w-full h-[220px] flex items-center justify-center">
                             <canvas id="cognitiveBarChart"></canvas>
                         </div>
@@ -2472,24 +1486,24 @@ export function buildClass10ExecutiveHTMLReport(
                 <!-- Analytical Summary Table for Page 1 -->
                 <div class="bg-cream p-4 rounded-2xl border border-gold/40 shadow-sm space-y-2 shrink-0">
                     <h4 class="font-extrabold text-xs text-maroon uppercase tracking-wider flex items-center gap-2">
-                        <i class="fa-solid fa-microchip text-gold"></i> Cognitive Agility & Aptitude Percentile Summary
+                        <i class="fa-solid fa-microchip text-gold"></i> Aptitude Scores (percentage correct)
                     </h4>
                     <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
                         <div class="bg-white p-2.5 rounded-xl border border-slate-200 text-center">
-                            <span class="text-[10px] text-slate-500 font-bold uppercase block">Fluid Reasoning</span>
-                            <span class="text-sm font-extrabold text-maroon">${formatOrdinal(reasSc)} %ile</span>
+                            <span class="text-[10px] text-slate-500 font-bold uppercase block">Reasoning</span>
+                            <span class="text-sm font-extrabold text-maroon">${reasSc}%</span>
                         </div>
                         <div class="bg-white p-2.5 rounded-xl border border-slate-200 text-center">
-                            <span class="text-[10px] text-slate-500 font-bold uppercase block">Numerical Logic</span>
-                            <span class="text-sm font-extrabold text-maroon">${formatOrdinal(numSc)} %ile</span>
+                            <span class="text-[10px] text-slate-500 font-bold uppercase block">Numerical</span>
+                            <span class="text-sm font-extrabold text-maroon">${numSc}%</span>
                         </div>
                         <div class="bg-white p-2.5 rounded-xl border border-slate-200 text-center">
-                            <span class="text-[10px] text-slate-500 font-bold uppercase block">Verbal Analysis</span>
-                            <span class="text-sm font-extrabold text-maroon">${formatOrdinal(verbalSc)} %ile</span>
+                            <span class="text-[10px] text-slate-500 font-bold uppercase block">Verbal</span>
+                            <span class="text-sm font-extrabold text-maroon">${verbalSc}%</span>
                         </div>
                         <div class="bg-white p-2.5 rounded-xl border border-slate-200 text-center">
-                            <span class="text-[10px] text-slate-500 font-bold uppercase block">Spatial Visualization</span>
-                            <span class="text-sm font-extrabold text-maroon">${formatOrdinal(spatSc)} %ile</span>
+                            <span class="text-[10px] text-slate-500 font-bold uppercase block">Spatial</span>
+                            <span class="text-sm font-extrabold text-maroon">${spatSc}%</span>
                         </div>
                     </div>
                 </div>
@@ -2499,27 +1513,27 @@ export function buildClass10ExecutiveHTMLReport(
                     <div class="bg-white p-4 rounded-2xl border border-gold/40 shadow-sm flex flex-col justify-between space-y-3">
                         <div class="flex items-center justify-between border-b border-slate-100 pb-2">
                             <h4 class="font-extrabold text-xs text-maroon uppercase tracking-wider flex items-center gap-1.5">
-                                <i class="fa-solid fa-chart-line text-gold"></i> Trait Correlation Matrix
+                                <i class="fa-solid fa-chart-line text-gold"></i> How the Scores Fit Together
                             </h4>
-                            <span class="text-[9px] font-bold text-maroon bg-cream px-2 py-0.5 rounded border border-gold/30">Synergy Index</span>
+                            <span class="text-[9px] font-bold text-maroon bg-cream px-2 py-0.5 rounded border border-gold/30">From your scores</span>
                         </div>
                         <div class="space-y-2 text-[11px] text-slate-700">
                             <div class="flex items-start gap-2">
                                 <span class="text-gold font-bold">•</span>
-                                <div><strong class="text-maroon">Fluid Logic & STEM Alignment:</strong> ${reasSc >= 75 ? `High fluid reasoning (${reasSc}%) paired with numerical logic (${numSc}%) indicates advanced analytical problem-solving capability.` : reasSc >= 50 ? `Balanced fluid reasoning (${reasSc}%) paired with numerical logic (${numSc}%) indicates solid analytical problem-solving capability.` : `Numerical logic (${numSc}%) serves as an analytical anchor, supported by structured step-by-step reasoning workflows (${reasSc}%).`}</div>
+                                <div><strong class="text-maroon">Reasoning &amp; Numbers:</strong> Reasoning ${reasSc}% (${aptWord(reasSc)}) and numerical ${numSc}% (${aptWord(numSc)}). ${reasSc >= 75 && numSc >= 75 ? 'Both are strengths, which supports maths-heavy subjects.' : reasSc < 50 || numSc < 50 ? 'Regular practice in the weaker of the two will help in maths and science.' : 'A solid base for maths and science subjects.'}</div>
                             </div>
                             <div class="flex items-start gap-2">
                                 <span class="text-gold font-bold">•</span>
-                                <div><strong class="text-maroon">Behavioral Catalyst:</strong> Conscientiousness baseline (${cSc}%) provides sustained executive focus needed for rigorous multi-year exam preparation.</div>
+                                <div><strong class="text-maroon">Study Habits:</strong> ${cSc >= 60 ? `Conscientiousness (${cSc}%) supports the steady focus that long exam preparation needs.` : `Conscientiousness (${cSc}%) suggests building a fixed study routine early, with someone checking in weekly.`}</div>
                             </div>
                             <div class="flex items-start gap-2">
                                 <span class="text-gold font-bold">•</span>
-                                <div><strong class="text-maroon">Verbal-Spatial Integration:</strong> Verbal analysis (${verbalSc}%) and spatial reasoning (${spatSc}%) balance abstract conceptualization with structured articulation.</div>
+                                <div><strong class="text-maroon">Verbal &amp; Spatial:</strong> Verbal ${verbalSc}% (${aptWord(verbalSc)}) and spatial ${spatSc}% (${aptWord(spatSc)}). ${Math.abs(verbalSc - spatSc) < 20 ? 'These two areas are fairly balanced.' : verbalSc > spatSc ? 'Language-based subjects may come more easily than diagram-based ones.' : 'Diagram-based subjects may come more easily than language-based ones.'}</div>
                             </div>
                         </div>
                         <div class="bg-cream/60 p-2.5 rounded-xl border border-gold/30 text-[10px] text-slate-600 flex items-center justify-between">
-                            <span>Diagnostic Actionable Priority:</span>
-                            <strong class="text-maroon font-bold">Focus Modules 01–10</strong>
+                            <span>Area to practise first:</span>
+                            <strong class="text-maroon font-bold">${weakestApt[0]} (${weakestApt[1]}%)</strong>
                         </div>
                     </div>
 
@@ -2533,15 +1547,15 @@ export function buildClass10ExecutiveHTMLReport(
                         <div class="space-y-2 text-[11px] text-slate-700">
                             <div class="flex items-start gap-2">
                                 <span class="text-gold font-bold">•</span>
-                                <div><strong class="text-maroon">Primary Career Target:</strong> ${topCareer} shows peak compatibility based on overall cognitive and personality trait profiling.</div>
+                                <div><strong class="text-maroon">Top-Ranked Option:</strong> ${topCareer} has the highest fit score (${topFitScore}%), combining your interest, aptitude and personality answers.</div>
                             </div>
                             <div class="flex items-start gap-2">
                                 <span class="text-gold font-bold">•</span>
-                                <div><strong class="text-maroon">Secondary Alternative Stream:</strong> Engineering & Applied Technology pathways align with numerical and spatial scores (${numSc}% / ${spatSc}%).</div>
+                                <div><strong class="text-maroon">Second Option:</strong> ${careerFitmentList[1] ? `${careerFitmentList[1].name} (${careerFitmentList[1].score}% fit) is the next-best match.` : 'No second option was ranked.'}</div>
                             </div>
                             <div class="flex items-start gap-2">
                                 <span class="text-gold font-bold">•</span>
-                                <div><strong class="text-maroon">Foundational Roadmap:</strong> ${variant === 'senior' ? 'Consolidate entrance examination readiness and foundational coursework before undergraduate admissions.' : variant === 'junior' ? 'Consolidate foundational academic habits and exploratory skills.' : 'Prioritize stream-specific core modules 11–18 to consolidate subject readiness before Class 11 subject selection.'}</div>
+                                <div><strong class="text-maroon">Foundational Roadmap:</strong> ${variant === 'senior' ? 'Consolidate entrance examination readiness and foundational coursework before undergraduate admissions.' : variant === 'junior' ? 'Consolidate foundational academic habits and exploratory skills.' : 'Before Class 11 subject registration, compare your top two options with your school marks and talk them through with a counsellor.'}</div>
                             </div>
                         </div>
                         <div class="bg-cream/60 p-2.5 rounded-xl border border-gold/30 text-[10px] text-slate-600 flex items-center justify-between">
@@ -2562,7 +1576,7 @@ export function buildClass10ExecutiveHTMLReport(
                         <h2 class="text-lg font-extrabold text-maroon-dark uppercase tracking-wider flex items-center gap-2">
                             <i class="fa-solid fa-chart-donut text-gold"></i> Master Visual Analytics Dashboard — Part II
                         </h2>
-                        <p class="text-xs text-slate-600">VARK Sensory Learning Modality & Emotional Intelligence (EQ) Analysis</p>
+                        <p class="text-xs text-slate-600">Learning Style and Interest Profile</p>
                     </div>
                     <span class="text-xs font-extrabold text-maroon bg-gold/20 border border-gold px-3 py-1 rounded-full uppercase">Visual Analytics 02</span>
                 </div>
@@ -2577,9 +1591,9 @@ export function buildClass10ExecutiveHTMLReport(
                         </div>
                     </div>
 
-                    <!-- Chart 4: EQ Polar Chart -->
+                    <!-- Chart 4: Interest profile -->
                     <div class="bg-cream/60 p-4 rounded-2xl border border-gold/30 h-[300px] flex flex-col justify-between print-card shadow-sm">
-                        <h4 class="text-xs font-extrabold text-maroon uppercase tracking-wider text-center mb-1">Emotional Intelligence (EQ) 4-Branch</h4>
+                        <h4 class="text-xs font-extrabold text-maroon uppercase tracking-wider text-center mb-1">Interest Profile (RIASEC)</h4>
                         <div class="relative w-full h-[220px] flex items-center justify-center">
                             <canvas id="eqPolarChart"></canvas>
                         </div>
@@ -2597,7 +1611,7 @@ export function buildClass10ExecutiveHTMLReport(
                             <p class="text-[11px] text-slate-300 leading-snug">${varkStrategyText}</p>
                         </div>
                         <div class="space-y-1">
-                            <span class="font-bold text-white block">EQ Stress Regulation Protocol:</span>
+                            <span class="font-bold text-white block">Handling Exam Stress:</span>
                             <p class="text-[11px] text-slate-300 leading-snug">Emotional stability baseline (${esSc}%). Apply physiological sighing and tactical time-blocking under timed exam pressures.</p>
                         </div>
                     </div>
@@ -2608,14 +1622,14 @@ export function buildClass10ExecutiveHTMLReport(
                     <div class="bg-white p-4 rounded-2xl border border-gold/40 shadow-sm flex flex-col justify-between space-y-3">
                         <div class="flex items-center justify-between border-b border-slate-100 pb-2">
                             <h4 class="font-extrabold text-xs text-maroon uppercase tracking-wider flex items-center gap-1.5">
-                                <i class="fa-solid fa-bolt text-gold"></i> Learning Efficiency Index (LEI)
+                                <i class="fa-solid fa-bolt text-gold"></i> Study Strategy
                             </h4>
                             <span class="text-[9px] font-bold text-maroon bg-cream px-2 py-0.5 rounded border border-gold/30">Active Recall</span>
                         </div>
                         <div class="space-y-2 text-[11px] text-slate-700">
                             <div class="flex items-start gap-2">
                                 <span class="text-gold font-bold">•</span>
-                                <div><strong class="text-maroon">Dominant Modality:</strong> Primary ${topVarkLabel} learning preference maximizes information encoding efficiency when paired with visual notes & diagrams.</div>
+                                <div><strong class="text-maroon">Dominant Modality:</strong> ${topVarkLabel} was the most-chosen learning style (${({ V: vPct, A: aPct, R: rPct, K: kPct } as Record<string, number>)[topVarkCode] ?? vPct}% of answers). Build study sessions around it.</div>
                             </div>
                             <div class="flex items-start gap-2">
                                 <span class="text-gold font-bold">•</span>
@@ -2635,7 +1649,7 @@ export function buildClass10ExecutiveHTMLReport(
                     <div class="bg-white p-4 rounded-2xl border border-gold/40 shadow-sm flex flex-col justify-between space-y-3">
                         <div class="flex items-center justify-between border-b border-slate-100 pb-2">
                             <h4 class="font-extrabold text-xs text-maroon uppercase tracking-wider flex items-center gap-1.5">
-                                <i class="fa-solid fa-heart-pulse text-gold"></i> Emotional Intelligence Core (EQ)
+                                <i class="fa-solid fa-heart-pulse text-gold"></i> Emotional Stability & Teamwork
                             </h4>
                             <span class="text-[9px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">${esSc}% Resilience</span>
                         </div>
@@ -2650,7 +1664,7 @@ export function buildClass10ExecutiveHTMLReport(
                             </div>
                             <div class="flex items-start gap-2">
                                 <span class="text-gold font-bold">•</span>
-                                <div><strong class="text-maroon">Interpersonal Collaboration:</strong> Extraversion (${eSc}%) and agreeableness (${aSc}%) provide strong foundations for peer study groups and collaborative projects.</div>
+                                <div><strong class="text-maroon">Working With Others:</strong> Extraversion (${eSc}%) and agreeableness (${aSc}%) ${eSc + aSc >= 120 ? 'suggest peer study groups will suit you well.' : 'suggest small groups or one study partner may suit you better than large groups.'}</div>
                             </div>
                         </div>
                         <div class="bg-cream/60 p-2.5 rounded-xl border border-gold/30 text-[10px] text-slate-600 flex items-center justify-between">
@@ -2692,11 +1706,7 @@ export function buildClass10ExecutiveHTMLReport(
                         <div class="bg-cream p-4 rounded-xl border border-slate-200 space-y-2">
                             <span class="font-bold text-maroon text-xs block uppercase tracking-wider"><i class="fa-solid fa-star text-gold mr-1.5"></i>Core Profile Strengths</span>
                             <ul class="space-y-2 text-xs text-slate-700">
-                                ${(personalization.strengths || [
-                                    `High Fluid Intelligence (${reasSc}%) enabling rapid pattern recognition.`,
-                                    `Disciplined Conscientiousness (${cSc}%) providing steady goal execution.`,
-                                    `Visual dual-coding mastery accelerating theory retention.`
-                                ]).map(s => `<li class="flex items-start gap-1.5"><i class="fa-solid fa-circle-check text-emerald-600 mt-0.5 text-[10px]"></i><span>${s}</span></li>`).join('')}
+                                ${(personalization.strengths || evidenceSignals(scores, topVarkLabel)).map(s => `<li class="flex items-start gap-1.5"><i class="fa-solid fa-circle-check text-emerald-600 mt-0.5 text-[10px]"></i><span>${s}</span></li>`).join('')}
                             </ul>
                         </div>
 
@@ -2763,7 +1773,7 @@ export function buildClass10ExecutiveHTMLReport(
                                 <span class="text-[9px] font-mono text-slate-500">Self-Report</span>
                             </span>
                             <div class="text-slate-800 text-[11px]">Primary Stream Fit: <strong class="text-maroon font-bold">${topCareer}</strong></div>
-                            <div class="text-slate-600 text-[10px]">Core Values: ${scores.topValues?.slice(0, 3).join(', ') || 'Autonomy, Mastery'}</div>
+                            <div class="text-slate-600 text-[10px]">Core Values: ${scores.topValues?.slice(0, 3).join(', ') || 'Not recorded'}</div>
                             <div class="text-slate-600 text-[10px]">Autonomy Preference: High Self-Direction</div>
                             <div class="text-slate-600 text-[10px]">Global Education: ${scores.topRiasec?.includes('E') || scores.topValues?.includes('adventure') ? 'High Openness' : 'Standard Alignment'}</div>
                         </div>
@@ -2906,8 +1916,8 @@ export function buildClass10ExecutiveHTMLReport(
                         const cleanStudentSide = !isStudentEmpty
                             ? area.studentSide
                             : (area.id === 'career_direction' ? `Top careers in: ${topCareer}` :
-                               area.id === 'career_expectations' ? `Prioritises: ${scores.topValues?.join(', ') || 'Autonomy & Mastery'}` :
-                               area.id === 'support' ? `Top values: ${scores.topValues?.join(', ') || 'Intellectual Autonomy'}` : 'No direct preference recorded');
+                               area.id === 'career_expectations' ? `Prioritises: ${scores.topValues?.join(', ') || 'not recorded'}` :
+                               area.id === 'support' ? `Top values: ${scores.topValues?.join(', ') || 'not recorded'}` : 'No direct preference recorded');
 
                         const isFullWidth = idx === 6 || area.id === 'support';
                         return `
@@ -3032,7 +2042,7 @@ export function buildClass10ExecutiveHTMLReport(
                             </div>
                             <div class="bg-white/10 p-2 rounded border border-gold/30 space-y-1">
                                 <span class="font-extrabold text-gold block uppercase text-[9px]">Month 3: Decide</span>
-                                <p class="text-slate-200 text-[9.5px] leading-tight">${variant === 'senior' ? 'Schedule certified counsellor session, review financial readiness, and finalize university application milestones with clarity.' : 'Schedule certified counsellor session, review financial readiness, and lock Class 11 subjects with total clarity.'}</p>
+                                <p class="text-slate-200 text-[9.5px] leading-tight">${variant === 'senior' ? 'Schedule a Clarvo counsellor session, review financial readiness, and finalize university application milestones with clarity.' : 'Schedule a Clarvo counsellor session, review financial readiness, and lock Class 11 subjects with total clarity.'}</p>
                             </div>
                         </div>
                     </div>
@@ -3139,7 +2149,7 @@ export function buildClass10ExecutiveHTMLReport(
                         <div>
                             <span class="text-[9px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 uppercase block mb-1">Primary Target</span>
                             <h4 class="font-bold text-xs text-maroon">${topCareer}</h4>
-                            <p class="text-[10px] text-slate-600 leading-snug mt-1">High interest fitment (${topFitScore}%) paired with strong execution confidence (${confidenceSignal}%). Candidate demonstrates peak readiness for advanced stream work.</p>
+                            <p class="text-[10px] text-slate-600 leading-snug mt-1">Fit score ${topFitScore}%, readiness index ${confidenceSignal}%. ${confidenceSignal >= 60 ? 'Well placed to start serious work in this direction.' : 'A good direction; build study routines alongside it.'}</p>
                         </div>
                         <div class="pt-2 border-t border-slate-100 text-[9px] font-bold text-maroon flex justify-between items-center">
                             <span>Status:</span>
@@ -3151,7 +2161,7 @@ export function buildClass10ExecutiveHTMLReport(
                         <div>
                             <span class="text-[9px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200 uppercase block mb-1">Secondary Target</span>
                             <h4 class="font-bold text-xs text-maroon">${careerFitmentList[1]?.name || 'Data & Business Analytics'}</h4>
-                            <p class="text-[10px] text-slate-600 leading-snug mt-1">Solid interest alignment (${careerFitmentList[1]?.score || 88}%). Build self-efficacy through practical project simulations before subject registration.</p>
+                            <p class="text-[10px] text-slate-600 leading-snug mt-1">Fit score ${careerFitmentList[1]?.score ?? 0}%. Try a short project or activity in this area before subject registration.</p>
                         </div>
                         <div class="pt-2 border-t border-slate-100 text-[9px] font-bold text-maroon flex justify-between items-center">
                             <span>Status:</span>
@@ -3199,7 +2209,7 @@ export function buildClass10ExecutiveHTMLReport(
                 <!-- Intro Banner -->
                 <div class="bg-cream p-3.5 rounded-2xl border border-gold/40 shadow-sm text-xs text-slate-700 leading-relaxed shrink-0">
                     <span class="font-extrabold text-maroon uppercase tracking-wider text-[11px] block mb-1"><i class="fa-solid fa-code-compare text-gold mr-1.5"></i> Multi-Domain Alignment &amp; Signal Convergence Audit</span>
-                    This page cross-validates structured assessment signals across Personality (Big Five), Cognitive Aptitude, Learning Style (VARK), Vocational Interests (Holland RIASEC), and Parent Expectations to highlight where diagnostic evidence strongly converges and where family validation is required.
+                    This page checks whether different parts of your results point the same way. "Convergent" or "Supportive" means they agree; "Mixed" or "Needs support" means they point in different directions and are worth discussing with your family and counsellor.
                 </div>
 
                 <!-- Cross Validation Table Matrix -->
@@ -3216,10 +2226,10 @@ export function buildClass10ExecutiveHTMLReport(
                                 <i class="fa-solid fa-brain text-maroon text-[11px]"></i> Personality × Aptitude
                             </div>
                             <div class="col-span-6 text-slate-600 leading-snug">
-                                High Openness (${oSc}%) + Fluid Reasoning (${reasSc}%) indicate strong capacity for abstract problem solving and innovation-driven research pathways.
+                                ${checks[0].text}
                             </div>
                             <div class="col-span-3 text-right">
-                                <span class="px-2.5 py-0.5 rounded border text-[9px] font-extrabold bg-emerald-100 text-emerald-800 border-emerald-300">CONVERGENT</span>
+                                ${statusBadge(checks[0].status)}
                             </div>
                         </div>
 
@@ -3229,10 +2239,10 @@ export function buildClass10ExecutiveHTMLReport(
                                 <i class="fa-solid fa-compass text-maroon text-[11px]"></i> Personality × Interest
                             </div>
                             <div class="col-span-6 text-slate-600 leading-snug">
-                                Conscientiousness (${cSc}%) provides sustained execution discipline aligned with ${topCareer} requirements and structured academic milestones.
+                                ${checks[1].text}
                             </div>
                             <div class="col-span-3 text-right">
-                                <span class="px-2.5 py-0.5 rounded border text-[9px] font-extrabold bg-emerald-100 text-emerald-800 border-emerald-300">SUPPORTIVE</span>
+                                ${statusBadge(checks[1].status)}
                             </div>
                         </div>
 
@@ -3242,10 +2252,10 @@ export function buildClass10ExecutiveHTMLReport(
                                 <i class="fa-solid fa-eye text-maroon text-[11px]"></i> VARK × Spatial (Learning Synergy)
                             </div>
                             <div class="col-span-6 text-slate-600 leading-snug">
-                                Primary ${topVarkLabel} preference pairs effectively with spatial reasoning (${spatSc}%) for dual-coding study workflows and diagrammatic notes.
+                                ${checks[2].text}
                             </div>
                             <div class="col-span-3 text-right">
-                                <span class="px-2.5 py-0.5 rounded border text-[9px] font-extrabold bg-emerald-100 text-emerald-800 border-emerald-300">CONVERGENT</span>
+                                ${statusBadge(checks[2].status)}
                             </div>
                         </div>
 
@@ -3265,13 +2275,13 @@ export function buildClass10ExecutiveHTMLReport(
                         <!-- Row 5: Stress Resilience vs High Stakes -->
                         <div class="p-3 grid grid-cols-12 gap-3 items-center">
                             <div class="col-span-3 font-bold text-slate-800 flex items-center gap-1.5">
-                                <i class="fa-solid fa-heart-pulse text-maroon text-[11px]"></i> EQ × Exam Load
+                                <i class="fa-solid fa-heart-pulse text-maroon text-[11px]"></i> Stress × Exam Load
                             </div>
                             <div class="col-span-6 text-slate-600 leading-snug">
-                                Emotional Stability (${esSc}%) buffers against anticipatory exam stress, maintaining cognitive clarity during competitive timed evaluations.
+                                ${esSc >= 50 ? `Emotional Stability (${esSc}%) should help keep exam stress manageable.` : `Emotional Stability (${esSc}%) suggests exam stress may build up; plan practice tests and calming routines early.`}
                             </div>
                             <div class="col-span-3 text-right">
-                                <span class="px-2.5 py-0.5 rounded border text-[9px] font-extrabold bg-emerald-100 text-emerald-800 border-emerald-300">SUPPORTIVE</span>
+                                <span class="px-2.5 py-0.5 rounded border text-[9px] font-extrabold ${esSc >= 50 ? 'bg-emerald-100 text-emerald-800 border-emerald-300">SUPPORTIVE' : 'bg-amber-100 text-amber-800 border-amber-300">NEEDS SUPPORT'}</span>
                             </div>
                         </div>
                     </div>
@@ -3283,7 +2293,7 @@ export function buildClass10ExecutiveHTMLReport(
                         <i class="fa-solid fa-award text-gold"></i> Executive Cross-Validation Synthesis
                     </h4>
                     <p class="text-xs text-slate-200 leading-relaxed">
-                        Diagnostic signals across personality, aptitude, and learning style strongly converge around <strong>${topCareer}</strong>. ${variant === 'senior' ? `The combination of quantitative reasoning (${numSc}%) and disciplined execution (${cSc}%) provides an ideal foundation for pre-university and undergraduate degree success. We recommend validating university program priorities during counselor alignment.` : `The combination of reasoning (${reasSc}%) and disciplined execution (${cSc}%) provides an ideal foundation for Class 11 stream success. We recommend validating specific elective combinations during counselor alignment.`}
+                        ${checksSummary(checks, topCareer)}
                     </p>
                 </div>
 
@@ -3424,12 +2434,12 @@ export function buildClass10ExecutiveHTMLReport(
                             <div class="bg-white p-2.5 rounded-xl border border-slate-200">
                                 <span class="text-[9px] font-bold text-amber-700 uppercase block">Secondary Target</span>
                                 <strong class="text-slate-800 font-bold block mt-0.5 leading-tight">${careerFitmentList[1]?.name || 'Data Science & Analytics'}</strong>
-                                <span class="text-[9.5px] text-slate-500 block mt-1">Fitment: ${careerFitmentList[1]?.score || 88}% Match</span>
+                                <span class="text-[9.5px] text-slate-500 block mt-1">Fitment: ${careerFitmentList[1]?.score ?? 0}% Match</span>
                             </div>
                             <div class="bg-white p-2.5 rounded-xl border border-slate-200">
                                 <span class="text-[9px] font-bold text-slate-600 uppercase block">Strategic Alternative</span>
                                 <strong class="text-slate-800 font-bold block mt-0.5 leading-tight">${careerFitmentList[2]?.name || 'Commerce & Quantitative Finance'}</strong>
-                                <span class="text-[9.5px] text-slate-500 block mt-1">Fitment: ${careerFitmentList[2]?.score || 82}% Match</span>
+                                <span class="text-[9.5px] text-slate-500 block mt-1">Fitment: ${careerFitmentList[2]?.score ?? 0}% Match</span>
                             </div>
                         </div>
                     </div>
@@ -3441,9 +2451,7 @@ export function buildClass10ExecutiveHTMLReport(
                                 <i class="fa-solid fa-circle-check text-emerald-600"></i> Top 3 Evidence Signals (WHY)
                             </span>
                             <ul class="space-y-1 text-[10px] text-slate-700">
-                                <li class="flex items-start gap-1.5"><i class="fa-solid fa-check text-emerald-600 text-[9px] mt-0.5"></i><span>High Fluid Reasoning (${reasSc}%) provides exceptional analytical problem solving.</span></li>
-                                <li class="flex items-start gap-1.5"><i class="fa-solid fa-check text-emerald-600 text-[9px] mt-0.5"></i><span>${variant === 'senior' ? `Conscientiousness baseline (${cSc}%) supports sustained executive focus for entrance exam and board preparation.` : `Conscientiousness baseline (${cSc}%) ensures sustained executive focus for Class 11.`}</span></li>
-                                <li class="flex items-start gap-1.5"><i class="fa-solid fa-check text-emerald-600 text-[9px] mt-0.5"></i><span>Primary ${topVarkLabel} learning modality accelerates complex theory encoding.</span></li>
+                                ${evidenceSignals(scores, topVarkLabel).map((s) => `<li class="flex items-start gap-1.5"><i class="fa-solid fa-check text-emerald-600 text-[9px] mt-0.5"></i><span>${s}</span></li>`).join('')}
                             </ul>
                         </div>
 
@@ -4056,7 +3064,7 @@ export function buildClass10ExecutiveHTMLReport(
                         <div class="bg-obsidian/70 p-3 rounded-xl border border-gold/40 space-y-1 backdrop-blur-sm">
                             <div class="w-6 h-6 rounded-full bg-gold text-maroon-dark font-extrabold flex items-center justify-center text-[10px]">1</div>
                             <h4 class="font-bold text-gold text-[11px] uppercase">Book 1-on-1 Session</h4>
-                            <p class="text-[10px] text-slate-300 leading-snug">Schedule a detailed stream consultation with a certified career counselor.</p>
+                            <p class="text-[10px] text-slate-300 leading-snug">Schedule a detailed stream consultation with a Clarvo counsellor.</p>
                         </div>
 
                         <div class="bg-obsidian/70 p-3 rounded-xl border border-gold/40 space-y-1 backdrop-blur-sm">
@@ -4081,7 +3089,7 @@ export function buildClass10ExecutiveHTMLReport(
                     <!-- Certification & Support Box -->
                     <div class="max-w-2xl mx-auto bg-obsidian/80 p-4 rounded-2xl border-2 border-gold/50 text-center space-y-3 shadow-2xl backdrop-blur-md">
                         <div class="flex flex-wrap items-center justify-between border-b border-gold/30 pb-2 gap-2">
-                            <span class="text-[11px] font-bold text-gold uppercase tracking-wider"><i class="fa-solid fa-shield-check mr-1.5"></i> Certified Assessment Verification</span>
+                            <span class="text-[11px] font-bold text-gold uppercase tracking-wider"><i class="fa-solid fa-shield-check mr-1.5"></i> Report Details</span>
                             <span class="text-[11px] font-mono text-slate-300">Report ID: #${rid}</span>
                         </div>
 
@@ -4110,7 +3118,7 @@ export function buildClass10ExecutiveHTMLReport(
 
         <!-- FOOTER -->
         <footer class="border-t-2 border-gold/30 pt-6 text-center text-xs text-slate-500 space-y-2 pb-8 no-print">
-            <p>Certified Class 10 Executive Diagnostic Report for ${name} | CLARVO Engine v5.0</p>
+            <p>${variantConfig.shortStageLabel} Psychometric Report for ${name} | CLARVO</p>
             <p>© 2026 Confidential Assessment Data.</p>
         </footer>
 
@@ -4130,10 +3138,10 @@ export function buildClass10ExecutiveHTMLReport(
             new Chart(ctxRadar, {
                 type: 'radar',
                 data: {
-                    labels: [['Openness', '(${oSc}%)'], ['Conscientiousness', '(${cSc}%)'], ['Extraversion', '(${eSc}%)'], ['Agreeableness', '(${aSc}%)'], ['Emotional Stability', '(${esSc}%)'], ['Fluid Logic', '(${reasSc}%)'], ['Visual Learning', '(${topVarkCode === 'V' ? 90 : 75}%)'], ['EQ', '(${aSc}%)']],
+                    labels: [['Openness', '(${oSc}%)'], ['Conscientiousness', '(${cSc}%)'], ['Extraversion', '(${eSc}%)'], ['Agreeableness', '(${aSc}%)'], ['Emotional Stability', '(${esSc}%)'], ['Reasoning', '(${reasSc}%)'], ['Numerical', '(${numSc}%)'], ['Verbal', '(${verbalSc}%)']],
                     datasets: [{
                         label: '${name} Profile',
-                        data: [${oSc}, ${cSc}, ${eSc}, ${aSc}, ${esSc}, ${reasSc}, ${topVarkCode === 'V' ? 90 : 75}, ${aSc}],
+                        data: [${oSc}, ${cSc}, ${eSc}, ${aSc}, ${esSc}, ${reasSc}, ${numSc}, ${verbalSc}],
                         backgroundColor: 'rgba(37, 99, 235, 0.15)',
                         borderColor: maroon,
                         borderWidth: 3,
@@ -4164,11 +3172,11 @@ export function buildClass10ExecutiveHTMLReport(
             new Chart(ctxCog, {
                 type: 'bar',
                 data: {
-                    labels: ['Fluid (Gf)', 'Crystallized (Gc)', 'Spatial', 'Algorithmic', 'Systems', 'Creative', 'Critical', 'Metacognition'],
+                    labels: ['Reasoning', 'Verbal', 'Spatial', 'Numerical', 'Overall'],
                     datasets: [{
-                        label: 'Percentile Capacity',
-                        data: [${reasSc}, ${verbalSc}, ${spatSc}, ${numSc}, ${Math.min(99, reasSc + 4)}, ${Math.min(99, oSc + 2)}, ${Math.min(99, reasSc + 2)}, ${Math.min(99, cSc + 3)}],
-                        backgroundColor: [maroon, goldDark, maroon, goldDark, maroon, goldDark, maroon, goldDark],
+                        label: 'Percentage correct',
+                        data: [${reasSc}, ${verbalSc}, ${spatSc}, ${numSc}, ${aptOverall}],
+                        backgroundColor: [maroon, goldDark, maroon, goldDark, maroon],
                         borderRadius: 5
                     }]
                 },
@@ -4206,19 +3214,21 @@ export function buildClass10ExecutiveHTMLReport(
                 }
             });
 
-            // 4. EQ Polar Area Chart
+            // 4. Interest profile (RIASEC) polar area chart
             const ctxEq = document.getElementById('eqPolarChart').getContext('2d');
             new Chart(ctxEq, {
                 type: 'polarArea',
                 data: {
-                    labels: ['Self-Awareness (${aSc}%)', 'Emotion Regulation (${esSc}%)', 'Empathy (${aSc}%)', 'Social Dynamics (${eSc}%)'],
+                    labels: [${['R', 'I', 'A', 'S', 'E', 'C'].map((c) => `'${riasecNameMap[c]} (${riasecMap[c] ?? 0}%)'`).join(', ')}],
                     datasets: [{
-                        data: [${aSc}, ${esSc}, ${aSc}, ${eSc}],
+                        data: [${['R', 'I', 'A', 'S', 'E', 'C'].map((c) => riasecMap[c] ?? 0).join(', ')}],
                         backgroundColor: [
                             'rgba(37, 99, 235, 0.75)',
                             'rgba(8, 15, 28, 0.75)',
                             'rgba(52, 64, 84, 0.75)',
-                            'rgba(96, 165, 250, 0.75)'
+                            'rgba(96, 165, 250, 0.75)',
+                            'rgba(29, 78, 216, 0.75)',
+                            'rgba(148, 163, 184, 0.75)'
                         ]
                     }]
                 },

@@ -44,6 +44,7 @@ export interface EditorialScores {
   topVark: string;
   vark?: Record<string, number>;
   topValues: string[];
+  values?: Record<string, number>;
   careerFitment: Array<{ name: string; score: number }>;
 }
 

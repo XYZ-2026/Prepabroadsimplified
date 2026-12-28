@@ -24,7 +24,8 @@ export interface ReportJobRecord {
   stageDetail: string;
   reportType: 'full' | 'executive';
   resultId?: string;
-  studentName?: string;
+  /** Who started the job; only they may poll or download it. Undefined for public samples. */
+  ownerUid?: string;
   createdAt: number;
   updatedAt: number;
   error?: string | null;
@@ -52,7 +53,7 @@ function canPersistToFirestore(): boolean {
 export function createReportJob(options: {
   reportType: 'full' | 'executive';
   resultId?: string;
-  studentName?: string;
+  ownerUid?: string;
 }): ReportJobRecord {
   const id = `job_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
   const now = Date.now();
@@ -65,7 +66,7 @@ export function createReportJob(options: {
     stageDetail: 'Queued for generation...',
     reportType: options.reportType,
     resultId: options.resultId,
-    studentName: options.studentName,
+    ownerUid: options.ownerUid,
     createdAt: now,
     updatedAt: now,
     error: null,
@@ -179,7 +180,7 @@ export async function getReportJob(jobId: string): Promise<ReportJobRecord | nul
           stageDetail: data.stageDetail || '',
           reportType: data.reportType || 'full',
           resultId: data.resultId,
-          studentName: data.studentName,
+          ownerUid: data.ownerUid,
           createdAt: data.createdAt || Date.now(),
           updatedAt: data.updatedAt || Date.now(),
           error: data.error || null,
@@ -195,6 +196,11 @@ export async function getReportJob(jobId: string): Promise<ReportJobRecord | nul
   }
 
   return null;
+}
+
+/** A job started by a signed-in user is visible only to that user. */
+export function canAccessJob(job: ReportJobRecord, uid: string | undefined): boolean {
+  return !job.ownerUid || job.ownerUid === uid;
 }
 
 /**

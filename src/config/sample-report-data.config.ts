@@ -19,7 +19,7 @@ export const SAMPLE_STUDENT_79: EditorialStudent = {
   name: 'Aarav Sharma',
   grade: 'Class 8',
   age: '13',
-  school: 'Delhi Public School, R.K. Puram',
+  school: 'Sample School (fictional)',
   city: 'New Delhi',
   stream: 'Foundational Middle School Curriculum',
   mathStatus: 'Middle School Mathematics',
@@ -37,7 +37,7 @@ export const SAMPLE_STUDENT_10: EditorialStudent = {
   name: 'Aarav Sharma',
   grade: 'Class 10',
   age: '15',
-  school: 'Delhi Public School, R.K. Puram',
+  school: 'Sample School (fictional)',
   city: 'New Delhi',
   stream: 'General Secondary Curriculum',
   mathStatus: 'Standard Mathematics',
@@ -55,7 +55,7 @@ export const SAMPLE_STUDENT_12: EditorialStudent = {
   name: 'Aarav Sharma',
   grade: 'Class 12',
   age: '17',
-  school: 'Delhi Public School, R.K. Puram',
+  school: 'Sample School (fictional)',
   city: 'New Delhi',
   stream: 'Science (PCM)',
   mathStatus: 'With Mathematics',
@@ -91,6 +91,7 @@ export const SAMPLE_SCORES: EditorialScores = {
   topVark: 'V',
   vark: { V: 85, A: 62, R: 70, K: 55 },
   topValues: ['creativity', 'impact', 'independence'],
+  values: { creativity: 75, impact: 50, independence: 50, helping: 25, teamwork: 25, leadership: 25, financial: 0, stability: 0, status: 0, adventure: 0 },
   careerFitment: [
     { name: 'Data Science & AI Specialist', score: 92 },
     { name: 'Strategic Business Analytics, Finance & Management', score: 88 },
@@ -103,12 +104,12 @@ export const SAMPLE_SCORES: EditorialScores = {
 // ─── Sample Personalization (Pre-written — zero AI calls) ───────────────────
 
 export const SAMPLE_PERSONALIZATION: PersonalizationData = {
-  executiveSummary: `Aarav demonstrates a distinctive cognitive profile characterised by strong analytical reasoning (85th percentile), solid numerical processing (82nd percentile), and above-average verbal comprehension (78th percentile). His personality architecture reveals a balanced blend of intellectual curiosity (Openness: 76%) and methodical execution discipline (Conscientiousness: 79%), positioning him as a strategic thinker who can both envision innovative solutions and execute them systematically. His RIASEC profile (Investigative-Enterprising-Social) suggests a natural affinity for roles that combine analytical problem-solving with leadership and interpersonal collaboration. The Visual learning preference (VARK: V) indicates that Aarav processes information most effectively through diagrams, flowcharts, and spatial representations — a significant advantage in STEM-oriented fields. His top career values — creativity, impact, and independence — align strongly with emerging technology sectors where autonomous problem-solving and innovative thinking are primary competitive multipliers.`,
+  executiveSummary: `Aarav demonstrates a distinctive cognitive profile characterised by strong analytical reasoning (85% correct), solid numerical ability (82% correct) and good verbal comprehension (78% correct). His personality architecture reveals a balanced blend of intellectual curiosity (Openness: 76%) and methodical execution discipline (Conscientiousness: 79%), positioning him as a strategic thinker who can both envision innovative solutions and execute them systematically. His RIASEC profile (Investigative-Enterprising-Social) suggests a natural affinity for roles that combine analytical problem-solving with leadership and interpersonal collaboration. The Visual learning preference (VARK: V) indicates that Aarav processes information most effectively through diagrams, flowcharts, and spatial representations — a significant advantage in STEM-oriented fields. His top career values — creativity, impact, and independence — align strongly with emerging technology sectors where autonomous problem-solving and innovative thinking are primary competitive multipliers.`,
 
   strengths: [
     'Abstract reasoning and pattern recognition in novel problem spaces',
     'Disciplined execution and systematic project management',
-    'Strong numerical and quantitative processing speed',
+    'Strong numerical ability (82% correct)',
     'Visual-spatial intelligence supporting systems architecture thinking',
     'Balanced ambivert energy enabling both independent deep work and team leadership',
     'High stress resilience and emotional stability under evaluative pressure',

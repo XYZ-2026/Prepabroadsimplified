@@ -159,9 +159,9 @@ export const PATHWAY_REGISTRY: Record<string, UnifiedPathwayDefinition> = {
           curriculumFocus: 'Focus on geometric reasoning, algorithmic coding (Python/Scratch), physics experiments, and building structural prototypes.',
         },
         bachelors: [
-          { degree: 'B.Tech / B.S. in Computer Science & Artificial Intelligence', specialization: 'Machine Learning, Software Architecture, Distributed Computing', whyFits: 'Capitalizes on strong fluid logic and abstract pattern synthesis.', careerOutcomes: 'Software Systems Engineer, AI Specialist, Cloud Architect' },
-          { degree: 'B.Tech in Robotics & Mechatronics Engineering', specialization: 'Autonomous Systems, Embedded Computing, Aerospace Dynamics', whyFits: 'Combines spatial visualization with quantitative problem-solving grit.', careerOutcomes: 'Robotics Engineer, Aerospace Systems Designer, Hardware Architect' },
-          { degree: 'B.S. (Hons) in Mathematics & Computing / Data Science', specialization: 'Algorithm Engineering, Cryptography, Statistical Modelling', whyFits: 'Deep theoretical logic paired with high computational throughput.', careerOutcomes: 'Data Scientist, Quantitative Modeller, Research Scientist' },
+          { degree: 'B.Tech / B.S. in Computer Science & Artificial Intelligence', specialization: 'Machine Learning, Software Architecture, Distributed Computing', whyFits: 'Suits students who enjoy abstract logic and spotting patterns.', careerOutcomes: 'Software Systems Engineer, AI Specialist, Cloud Architect' },
+          { degree: 'B.Tech in Robotics & Mechatronics Engineering', specialization: 'Autonomous Systems, Embedded Computing, Aerospace Dynamics', whyFits: 'Combines spatial thinking with quantitative problem solving.', careerOutcomes: 'Robotics Engineer, Aerospace Systems Designer, Hardware Architect' },
+          { degree: 'B.S. (Hons) in Mathematics & Computing / Data Science', specialization: 'Algorithm Engineering, Cryptography, Statistical Modelling', whyFits: 'Deep theoretical computing built on strong mathematics.', careerOutcomes: 'Data Scientist, Quantitative Modeller, Research Scientist' },
         ],
         colleges: {
           reach: ['Indian Institute of Technology (IIT Bombay / Delhi / Madras)', 'BITS Pilani', 'IISc Bangalore', 'IIIT Hyderabad'],
@@ -182,7 +182,7 @@ export const PATHWAY_REGISTRY: Record<string, UnifiedPathwayDefinition> = {
           curriculumFocus: 'Rigorous mastery of Newtonian mechanics, calculus applications, spatial vectors, and computational algorithms for top-tier engineering admissions.',
         },
         bachelors: [
-          { degree: 'B.Tech / B.E. in Computer Science & Engineering', specialization: 'Cloud Computing, Distributed Systems, Software Engineering', whyFits: 'Capitalizes on top-tier quantitative reasoning and abstract problem decomposition.', careerOutcomes: 'Software Systems Engineer, Cloud Architect, Full-Stack Lead' },
+          { degree: 'B.Tech / B.E. in Computer Science & Engineering', specialization: 'Cloud Computing, Distributed Systems, Software Engineering', whyFits: 'Suits students who enjoy quantitative reasoning and breaking problems into parts.', careerOutcomes: 'Software Systems Engineer, Cloud Architect, Full-Stack Lead' },
           { degree: 'B.Tech in Artificial Intelligence & Data Engineering', specialization: 'Machine Learning, Predictive Analytics, Big Data Infrastructure', whyFits: 'Merges mathematical statistics with algorithmic problem solving.', careerOutcomes: 'AI Engineer, Data Scientist, Machine Learning Architect' },
           { degree: 'B.Tech in Electronics & Mechanical Systems', specialization: 'Automation, Robotics, Embedded Systems, Mechatronics', whyFits: 'Engages physical spatial visualization with applied quantitative mechanics.', careerOutcomes: 'Robotics Specialist, Hardware Architect, Precision Systems Lead' },
           { degree: 'B.Sc. (Hons) in Mathematics & Computing', specialization: 'Theoretical Computer Science, Cryptography, Financial Engineering', whyFits: 'Applies pure mathematical rigor to modern high-throughput computing.', careerOutcomes: 'Quantitative Analyst, Cryptographic Engineer, Research Scientist' },
@@ -206,7 +206,7 @@ export const PATHWAY_REGISTRY: Record<string, UnifiedPathwayDefinition> = {
           curriculumFocus: 'Focus on algorithmic problem solving, competitive coding, linear algebra, calculus, and high-performance computing.',
         },
         bachelors: [
-          { degree: 'B.Tech / B.E. in Computer Science & Artificial Intelligence', specialization: 'Machine Learning, Distributed Systems, Large Language Models', whyFits: 'Matches high spatial and logical reasoning skills.', careerOutcomes: 'Software Development Engineer (SDE), AI Engineer, Systems Architect' },
+          { degree: 'B.Tech / B.E. in Computer Science & Artificial Intelligence', specialization: 'Machine Learning, Distributed Systems, Large Language Models', whyFits: 'Suits students who enjoy spatial and logical problems.', careerOutcomes: 'Software Development Engineer (SDE), AI Engineer, Systems Architect' },
           { degree: 'B.Tech in Artificial Intelligence & Data Science', specialization: 'Deep Learning, Predictive Analytics, Big Data Infrastructure', whyFits: 'Applies statistical and computational logic to large-scale data engineering.', careerOutcomes: 'Data Scientist, Machine Learning Engineer, Analytics Architect' },
           { degree: 'B.Sc. (Hons) Mathematics & Computing / Data Science', specialization: 'Quantitative Analytics, Algorithmic Optimization, Applied Math', whyFits: 'Applies pure mathematical rigor to high-speed computational data.', careerOutcomes: 'Quantitative Analyst, Algorithm Specialist, Data Scientist' },
           { degree: 'B.Tech in Cybersecurity & Cloud Computing', specialization: 'Cryptographic Security, Cloud Native Systems, Ethical Hacking', whyFits: 'Focuses on safeguarding enterprise networks and distributed cloud infra.', careerOutcomes: 'Cybersecurity Architect, Cloud Security Lead, Penetration Tester' },
@@ -253,7 +253,7 @@ export const PATHWAY_REGISTRY: Record<string, UnifiedPathwayDefinition> = {
           curriculumFocus: 'Focus on laboratory observation, microscope work, biological classification, and environmental project work.',
         },
         bachelors: [
-          { degree: 'M.B.B.S. / B.Sc. (Hons) Biomedical Science', specialization: 'Clinical Medicine, Molecular Biology, Neuroscience', whyFits: 'Aligns with high focus on detail and prosocial service values.', careerOutcomes: 'Physician, Clinical Geneticist, Biomedical Scientist' },
+          { degree: 'M.B.B.S. / B.Sc. (Hons) Biomedical Science', specialization: 'Clinical Medicine, Molecular Biology, Neuroscience', whyFits: 'Suits students who are careful with detail and want to serve others.', careerOutcomes: 'Physician, Clinical Geneticist, Biomedical Scientist' },
           { degree: 'B.Tech / B.Sc. in Biotechnology & Bioinformatics', specialization: 'Computational Biology, Genetic Engineering, Pharmacology', whyFits: 'Merges biological discovery with technological computing tools.', careerOutcomes: 'Biotech Researcher, Bioinformatician, Drug Discovery Scientist' },
         ],
         colleges: {
@@ -275,7 +275,7 @@ export const PATHWAY_REGISTRY: Record<string, UnifiedPathwayDefinition> = {
           curriculumFocus: 'Mastery of NCERT biology taxonomy and human physiology, organic reaction mechanisms, and physical biomedical principles.',
         },
         bachelors: [
-          { degree: 'M.B.B.S. (Bachelor of Medicine & Bachelor of Surgery)', specialization: 'Clinical Medicine, Surgery, Internal Therapeutics', whyFits: 'Capitalizes on extraordinary inductive reasoning and clinical focus.', careerOutcomes: 'Physician, Medical Specialist, Clinical Surgeon' },
+          { degree: 'M.B.B.S. (Bachelor of Medicine & Bachelor of Surgery)', specialization: 'Clinical Medicine, Surgery, Internal Therapeutics', whyFits: 'Suits students who enjoy biology, problem solving and patient care.', careerOutcomes: 'Physician, Medical Specialist, Clinical Surgeon' },
           { degree: 'B.D.S. / B.A.M.S. / B.H.M.S.', specialization: 'Dental Surgery, Maxillofacial Systems, Integrative Medicine', whyFits: 'Combines manual tactile dexterity with biological knowledge.', careerOutcomes: 'Dental Surgeon, Orthodontist, Healthcare Director' },
           { degree: 'B.Sc. (Hons) in Biomedical Science / Biochemistry', specialization: 'Molecular Pathology, Immunogenetics, Clinical Diagnostics', whyFits: 'Directly engages laboratory scientific inquiry and biomedical research.', careerOutcomes: 'Biomedical Scientist, Clinical Trial Manager, Research Associate' },
           { degree: 'B.Pharm / Pharm.D (Doctor of Pharmacy)', specialization: 'Clinical Pharmacology, Drug Synthesis, Pharmacovigilance', whyFits: 'Bridges organic chemistry with biochemical therapeutic delivery.', careerOutcomes: 'Clinical Pharmacist, Drug Safety Associate, Formulation Scientist' },
@@ -299,7 +299,7 @@ export const PATHWAY_REGISTRY: Record<string, UnifiedPathwayDefinition> = {
           curriculumFocus: 'Focus on high-speed clinical problem solving, bio-chemistry pathways, cell biology, and medical physics.',
         },
         bachelors: [
-          { degree: 'M.B.B.S. (Bachelor of Medicine & Bachelor of Surgery)', specialization: 'Clinical Diagnostics, General Surgery, Pediatric Healthcare', whyFits: 'Directly fulfills high empathy, emotional stability, and inductive medical deduction.', careerOutcomes: 'Medical Officer, Resident Physician, Clinical Doctor' },
+          { degree: 'M.B.B.S. (Bachelor of Medicine & Bachelor of Surgery)', specialization: 'Clinical Diagnostics, General Surgery, Pediatric Healthcare', whyFits: 'Suits students who are caring, steady under pressure and interested in medicine.', careerOutcomes: 'Medical Officer, Resident Physician, Clinical Doctor' },
           { degree: 'B.Sc. (Hons) in Nursing / Allied Healthcare Sciences', specialization: 'Critical Care, Anesthesia Technology, Radiography', whyFits: 'Engages practical healthcare support and patient therapeutics.', careerOutcomes: 'Clinical Healthcare Specialist, Anesthesia Technologist, Medical Lead' },
           { degree: 'B.D.S. (Bachelor of Dental Surgery)', specialization: 'Oral & Maxillofacial Surgery, Prosthodontics, Periodontics', whyFits: 'Combines micro-spatial dexterity with medical biology.', careerOutcomes: 'Dental Surgeon, Cosmetic Dentist, Oral Health Consultant' },
         ],
@@ -344,7 +344,7 @@ export const PATHWAY_REGISTRY: Record<string, UnifiedPathwayDefinition> = {
           curriculumFocus: 'Focus on numerical agility, data representation, team project coordination, and early economic awareness.',
         },
         bachelors: [
-          { degree: 'B.Com (Hons) / B.B.A. (Bachelor of Business Administration)', specialization: 'Corporate Finance, Global Management, FinTech', whyFits: 'Leverages structured organization and quantitative problem solving.', careerOutcomes: 'Financial Analyst, Product Manager, Business Consultant' },
+          { degree: 'B.Com (Hons) / B.B.A. (Bachelor of Business Administration)', specialization: 'Corporate Finance, Global Management, FinTech', whyFits: 'Suits students who like organisation and quantitative problem solving.', careerOutcomes: 'Financial Analyst, Product Manager, Business Consultant' },
           { degree: 'B.A. (Hons) Economics & Data Science', specialization: 'Applied Econometrics, Market Design & Analytics', whyFits: 'Combines analytical problem solving with economic decision systems.', careerOutcomes: 'Economic Researcher, Data Strategy Associate, Quantitative Analyst' },
         ],
         colleges: {
@@ -366,8 +366,8 @@ export const PATHWAY_REGISTRY: Record<string, UnifiedPathwayDefinition> = {
           curriculumFocus: 'Deep grounding in double-entry bookkeeping, corporate balance sheets, macroeconomic policy analysis, and quantitative mathematical modeling.',
         },
         bachelors: [
-          { degree: 'B.Com (Hons) in Accounting & Corporate Finance', specialization: 'Financial Accounting, Auditing Standards, Corporate Tax Law', whyFits: 'Directly aligns with structured numerical conscientiousness and order.', careerOutcomes: 'Investment Banker, Chartered Accountant, Financial Controller' },
-          { degree: 'B.B.A. / B.M.S. in Global Business Management', specialization: 'Venture Management, Marketing Strategy, Corporate Leadership', whyFits: 'Leverages enterprising leadership and persuasive strategic synthesis.', careerOutcomes: 'Management Consultant, Business Development Lead, Operations Manager' },
+          { degree: 'B.Com (Hons) in Accounting & Corporate Finance', specialization: 'Financial Accounting, Auditing Standards, Corporate Tax Law', whyFits: 'Suits students who like numbers, order and careful work.', careerOutcomes: 'Investment Banker, Chartered Accountant, Financial Controller' },
+          { degree: 'B.B.A. / B.M.S. in Global Business Management', specialization: 'Venture Management, Marketing Strategy, Corporate Leadership', whyFits: 'Suits students who enjoy leading, persuading and planning.', careerOutcomes: 'Management Consultant, Business Development Lead, Operations Manager' },
           { degree: 'B.A. (Hons) in Economics & Econometrics', specialization: 'Quantitative Macroeconomics, Financial Modeling, Public Policy', whyFits: 'Applies higher mathematics and logical reasoning to market behaviors.', careerOutcomes: 'Economic Policy Analyst, Risk Modeler, Data Strategist' },
           { degree: 'B.Sc. in Finance & FinTech Analytics', specialization: 'Algorithmic Trading, Blockchain Finance, Quantitative Risk', whyFits: 'Bridges commercial acumen with contemporary financial computing.', careerOutcomes: 'FinTech Strategist, Equity Analyst, Portfolio Manager' },
         ],
@@ -390,8 +390,8 @@ export const PATHWAY_REGISTRY: Record<string, UnifiedPathwayDefinition> = {
           curriculumFocus: 'Focus on strategic decision-making, financial modeling, organizational behavior, marketing analytics, and corporate case study synthesis.',
         },
         bachelors: [
-          { degree: 'B.B.A. / B.M.S. in Strategic Business Management', specialization: 'Corporate Strategy, Global Operations, Tech Commercialization', whyFits: 'Directly exercises enterprising leadership and strategic commercial synthesis.', careerOutcomes: 'Business Strategy Associate, Operations Lead, Product Manager' },
-          { degree: 'Integrated Program in Management (IPM - 5 Year B.B.A. + M.B.A.)', specialization: 'General Management, Quantitative Decision Systems, Strategic Finance', whyFits: 'Provides an elite, fast-track trajectory at premier Indian Institutes of Management.', careerOutcomes: 'Management Consultant, Corporate Strategy Lead, Venture Analyst' },
+          { degree: 'B.B.A. / B.M.S. in Strategic Business Management', specialization: 'Corporate Strategy, Global Operations, Tech Commercialization', whyFits: 'Suits students who enjoy leadership and business strategy.', careerOutcomes: 'Business Strategy Associate, Operations Lead, Product Manager' },
+          { degree: 'Integrated Program in Management (IPM - 5 Year B.B.A. + M.B.A.)', specialization: 'General Management, Quantitative Decision Systems, Strategic Finance', whyFits: 'A five-year route into management at the Indian Institutes of Management.', careerOutcomes: 'Management Consultant, Corporate Strategy Lead, Venture Analyst' },
           { degree: 'B.Com (Hons) in Financial Markets & Corporate Strategy', specialization: 'Financial Statement Modeling, Equity Markets, Strategic Valuation', whyFits: 'Combines rigorous accounting principles with high-stakes financial decision-making.', careerOutcomes: 'Investment Banking Analyst, Financial Controller, Equity Researcher' },
         ],
         colleges: {
@@ -435,9 +435,9 @@ export const PATHWAY_REGISTRY: Record<string, UnifiedPathwayDefinition> = {
           curriculumFocus: 'Focus on expressive writing, historical inquiry, active public speaking, and critical reading habits.',
         },
         bachelors: [
-          { degree: 'B.A. (Hons) in Psychology / Media & Communication', specialization: 'Cognitive Behaviour, Journalism & Digital Media', whyFits: 'Aligns with high empathy and expressive curiosity.', careerOutcomes: 'Journalist, UX Content Strategist, Creative Producer, Behavioral Researcher' },
+          { degree: 'B.A. (Hons) in Psychology / Media & Communication', specialization: 'Cognitive Behaviour, Journalism & Digital Media', whyFits: 'Suits students who are empathetic and curious about self-expression.', careerOutcomes: 'Journalist, UX Content Strategist, Creative Producer, Behavioral Researcher' },
           { degree: 'B.Des (Bachelor of Design) / Visual Arts', specialization: 'Communication Design, Animation & Interactive Media', whyFits: 'Connects visual spatial thinking with narrative creativity.', careerOutcomes: 'Design Lead, Creative Art Director, Digital Illustrator' },
-          { degree: 'B.A. (Hons) Political Science & Public Affairs / Law', specialization: 'International Relations, Public Governance & Constitutional Studies', whyFits: 'Capitalizes on strong verbal analysis and debate orientation.', careerOutcomes: 'Legal Analyst, Diplomatic Officer, Policy Researcher' },
+          { degree: 'B.A. (Hons) Political Science & Public Affairs / Law', specialization: 'International Relations, Public Governance & Constitutional Studies', whyFits: 'Suits students who enjoy verbal analysis and debate.', careerOutcomes: 'Legal Analyst, Diplomatic Officer, Policy Researcher' },
         ],
         colleges: {
           reach: ["St. Stephen's College, Delhi", "Lady Shri Ram College (LSR)", "National Institute of Design (NID)", "Ashoka University"],
@@ -458,10 +458,10 @@ export const PATHWAY_REGISTRY: Record<string, UnifiedPathwayDefinition> = {
           curriculumFocus: 'Rigorous development of argumentative writing, constitutional legal reasoning, qualitative research, and socio-cultural impact analysis.',
         },
         bachelors: [
-          { degree: 'B.A. LL.B. (Hons - 5-Year Integrated Law Program)', specialization: 'Constitutional Law, Corporate Jurisprudence, International Arbitration', whyFits: 'Directly engages high verbal reasoning, socratic logic, and justice values.', careerOutcomes: 'Corporate Advocate, Legal Counsel, Judicial Officer, Arbitrator' },
-          { degree: 'B.A. (Hons) in Psychology & Cognitive Behaviour', specialization: 'Clinical Psychology, Organizational Neuro-behavior, Counseling', whyFits: 'Capitalizes on deep interpersonal empathy and human-behavior observation.', careerOutcomes: 'Clinical Psychologist, Organizational Consultant, Behavioral Researcher' },
+          { degree: 'B.A. LL.B. (Hons - 5-Year Integrated Law Program)', specialization: 'Constitutional Law, Corporate Jurisprudence, International Arbitration', whyFits: 'Suits students who enjoy verbal reasoning, argument and questions of justice.', careerOutcomes: 'Corporate Advocate, Legal Counsel, Judicial Officer, Arbitrator' },
+          { degree: 'B.A. (Hons) in Psychology & Cognitive Behaviour', specialization: 'Clinical Psychology, Organizational Neuro-behavior, Counseling', whyFits: 'Suits students who are interested in people and how they behave.', careerOutcomes: 'Clinical Psychologist, Organizational Consultant, Behavioral Researcher' },
           { degree: 'B.Des in Communication & Interaction Design', specialization: 'UI/UX Design, Visual Brand Architecture, Digital Storytelling', whyFits: 'Merges abstract aesthetic creativity with functional design systems.', careerOutcomes: 'Product Designer, UX Lead, Creative Director' },
-          { degree: 'B.A. (Hons) in Journalism, Media & International Relations', specialization: 'Investigative Journalism, Public Diplomacy, Strategic Communications', whyFits: 'Applies expressive verbal eloquence to socio-political reporting.', careerOutcomes: 'Foreign Correspondent, Public Relations Lead, Media Editor' },
+          { degree: 'B.A. (Hons) in Journalism, Media & International Relations', specialization: 'Investigative Journalism, Public Diplomacy, Strategic Communications', whyFits: 'Applies clear writing to social and political reporting.', careerOutcomes: 'Foreign Correspondent, Public Relations Lead, Media Editor' },
         ],
         colleges: {
           reach: ['National Law School of India University (NLSIU Bangalore)', 'St. Stephen’s College Delhi', 'Lady Shri Ram College (LSR Delhi)', 'National Institute of Design (NID Ahmedabad)', 'Ashoka University'],
@@ -482,7 +482,7 @@ export const PATHWAY_REGISTRY: Record<string, UnifiedPathwayDefinition> = {
           curriculumFocus: 'Focus on legal deductive logic, statutory construction, constitutional case jurisprudence, critical reading comprehension, and argumentative brief synthesis.',
         },
         bachelors: [
-          { degree: 'B.A. LL.B. (Hons) / B.B.A. LL.B. (Hons) - 5-Year Integrated Law', specialization: 'Corporate M&A, Intellectual Property Law, International Commercial Arbitration', whyFits: 'Matches high verbal comprehension, socratic logic, and institutional leadership.', careerOutcomes: 'Corporate Lawyer, In-House Counsel, Commercial Litigator' },
+          { degree: 'B.A. LL.B. (Hons) / B.B.A. LL.B. (Hons) - 5-Year Integrated Law', specialization: 'Corporate M&A, Intellectual Property Law, International Commercial Arbitration', whyFits: 'Suits students who enjoy verbal reasoning, argument and leadership.', careerOutcomes: 'Corporate Lawyer, In-House Counsel, Commercial Litigator' },
           { degree: 'B.A. (Hons) in Political Science & Constitutional Governance', specialization: 'Public Policy Analysis, International Diplomacy, Legislative Studies', whyFits: 'Builds deep theoretical understanding of statecraft, governance, and institutional mechanics.', careerOutcomes: 'Policy Analyst, Legislative Assistant, Diplomatic Officer' },
           { degree: 'B.A. (Hons) in Psychology & Behavioral Forensics', specialization: 'Legal Psychology, Criminal Profiling, Dispute Mediation', whyFits: 'Bridges behavioral psychology with legal dispute negotiation and mediation.', careerOutcomes: 'Mediation Specialist, Forensic Psychologist, Behavioral Consultant' },
         ],
@@ -523,7 +523,7 @@ export const SENIOR_CLUSTER_REGISTRY: Record<string, Partial<PathwayConfig>> = {
     },
     bachelors: [
       { degree: 'B.Tech in Artificial Intelligence & Data Science', specialization: 'Deep Learning, Computer Vision, Generative AI', whyFits: 'Directly engages statistical synthesis and algorithmic computing.', careerOutcomes: 'AI Research Scientist, ML Engineer, Data Infrastructure Lead' },
-      { degree: 'B.Stat / B.Math (Hons - Indian Statistical Institute)', specialization: 'Mathematical Statistics, Probability Theory, Machine Learning', whyFits: 'Provides gold-standard global foundation for theoretical algorithmic data science.', careerOutcomes: 'Quantitative Data Scientist, Machine Learning Architect, Mathematical Modeler' },
+      { degree: 'B.Stat / B.Math (Hons - Indian Statistical Institute)', specialization: 'Mathematical Statistics, Probability Theory, Machine Learning', whyFits: 'A strong global foundation in theoretical computing and data science.', careerOutcomes: 'Quantitative Data Scientist, Machine Learning Architect, Mathematical Modeler' },
       { degree: 'B.Sc. in Data Science & Big Data Engineering', specialization: 'Distributed Analytics, Cloud Data Pipelines, Natural Language Processing', whyFits: 'Applies computational data wrangling to high-volume enterprise problems.', careerOutcomes: 'Data Engineer, NLP Specialist, Big Data Architect' },
     ],
     milestone: 'Publish a trained machine learning model on HuggingFace, solve 150+ LeetCode problems, and qualify for ISI / JEE Advanced cutoffs.',
@@ -557,7 +557,7 @@ export const SENIOR_CLUSTER_REGISTRY: Record<string, Partial<PathwayConfig>> = {
       curriculumFocus: 'Focus on supersonic aerodynamics, rocket propulsion, orbital mechanics, turbomachinery, and avionics flight systems.',
     },
     bachelors: [
-      { degree: 'B.Tech in Aerospace & Aeronautical Engineering', specialization: 'Rocket Propulsion, Hypersonic Aerodynamics, Flight Dynamics', whyFits: 'Capitalizes on elite spatial visualization and mechanical fluid dynamics.', careerOutcomes: 'Aerospace Propulsion Engineer, Aerodynamics Specialist, Flight Systems Analyst' },
+      { degree: 'B.Tech in Aerospace & Aeronautical Engineering', specialization: 'Rocket Propulsion, Hypersonic Aerodynamics, Flight Dynamics', whyFits: 'Suits students who enjoy physics, spatial problems and mechanical design.', careerOutcomes: 'Aerospace Propulsion Engineer, Aerodynamics Specialist, Flight Systems Analyst' },
       { degree: 'B.Tech in Avionics & Space Systems', specialization: 'Satellite Navigation, Flight Control Computing, Radar Systems', whyFits: 'Bridges aerospace airframe design with high-reliability guidance avionics.', careerOutcomes: 'Avionics Architect, Satellite Guidance Lead, Drone Systems Engineer' },
     ],
     milestone: 'Design working 3D CAD rocket/aircraft model in SolidWorks, compete in national CanSat / aeromodelling challenge, and qualify for IIST / IIT cutoffs.',
@@ -625,7 +625,7 @@ export const SENIOR_CLUSTER_REGISTRY: Record<string, Partial<PathwayConfig>> = {
       curriculumFocus: 'Focus on financial statement analysis, discounted cash flow (DCF) modeling, portfolio valuation, and equity research.',
     },
     bachelors: [
-      { degree: 'B.Com (Hons) in Financial Markets / Quantitative Finance', specialization: 'Mergers & Acquisitions, Private Equity Valuation, Asset Management', whyFits: 'Directly exercises quantitative analytical acumen and commercial market instincts.', careerOutcomes: 'Investment Banking Analyst, Equity Research Associate, Portfolio Analyst' },
+      { degree: 'B.Com (Hons) in Financial Markets / Quantitative Finance', specialization: 'Mergers & Acquisitions, Private Equity Valuation, Asset Management', whyFits: 'Suits students who enjoy quantitative analysis and how markets work.', careerOutcomes: 'Investment Banking Analyst, Equity Research Associate, Portfolio Analyst' },
       { degree: 'B.Sc. in Quantitative Economics & Finance', specialization: 'Econometrics, Derivatives Pricing, Risk Modeling', whyFits: 'Applies mathematical models to capital market asset pricing.', careerOutcomes: 'Quantitative Modeler, Risk Analyst, Capital Markets Lead' },
     ],
     milestone: 'Complete Bloomberg Market Concepts (BMC) certification, build 3-statement financial valuation model in Excel, and clear CUET/IPMAT cutoffs.',
@@ -650,7 +650,7 @@ export const SENIOR_CLUSTER_REGISTRY: Record<string, Partial<PathwayConfig>> = {
       curriculumFocus: 'Focus on psychometric testing, cognitive behavioral science, developmental psychology, and qualitative behavioral research.',
     },
     bachelors: [
-      { degree: 'B.A. / B.Sc. (Hons) in Psychology', specialization: 'Clinical Psychology, Neuro-Cognitive Sciences, Counseling', whyFits: 'Capitalizes on extraordinary empathy, social intuition, and patient communication.', careerOutcomes: 'Counselor, Clinical Psychologist, Organizational Neuro-Analyst' },
+      { degree: 'B.A. / B.Sc. (Hons) in Psychology', specialization: 'Clinical Psychology, Neuro-Cognitive Sciences, Counseling', whyFits: 'Suits students who enjoy understanding, listening to and helping people.', careerOutcomes: 'Counselor, Clinical Psychologist, Organizational Neuro-Analyst' },
     ],
     milestone: 'Complete peer counseling certificate, conduct psychometric research survey, and clear top university cutoff in Psychology.',
   },
@@ -662,7 +662,7 @@ export const SENIOR_CLUSTER_REGISTRY: Record<string, Partial<PathwayConfig>> = {
       curriculumFocus: 'Focus on news reporting, broadcast journalism, multimedia digital storytelling, media ethics, and investigative rhetoric.',
     },
     bachelors: [
-      { degree: 'B.A. (Hons) in Journalism & Mass Communication', specialization: 'Investigative Journalism, Broadcast Media, Digital Content Strategy', whyFits: 'Applies strong expressive verbal eloquence and socio-political curiosity.', careerOutcomes: 'Broadcast Journalist, Senior Content Strategist, Foreign Correspondent' },
+      { degree: 'B.A. (Hons) in Journalism & Mass Communication', specialization: 'Investigative Journalism, Broadcast Media, Digital Content Strategy', whyFits: 'Suits students who enjoy writing and are curious about society and politics.', careerOutcomes: 'Broadcast Journalist, Senior Content Strategist, Foreign Correspondent' },
     ],
     milestone: 'Publish a digital documentary or 5 investigative articles in youth journals, and achieve top score in journalism entrance exams.',
   },
@@ -674,7 +674,7 @@ export const SENIOR_CLUSTER_REGISTRY: Record<string, Partial<PathwayConfig>> = {
       curriculumFocus: 'Focus on constitutional ethics, administrative policy analysis, socio-economic welfare delivery, and international diplomacy.',
     },
     bachelors: [
-      { degree: 'B.A. (Hons) in Public Administration & Political Science', specialization: 'Indian Governance, Public Policy, International Relations', whyFits: 'Directly aligns with prosocial service values, leadership grit, and civic responsibility.', careerOutcomes: 'Civil Servant (IAS / IPS / IFS), Policy Strategist, Governance Consultant' },
+      { degree: 'B.A. (Hons) in Public Administration & Political Science', specialization: 'Indian Governance, Public Policy, International Relations', whyFits: 'Suits students who want to serve the public and take on responsibility.', careerOutcomes: 'Civil Servant (IAS / IPS / IFS), Policy Strategist, Governance Consultant' },
     ],
     milestone: 'Complete comprehensive study of Indian Constitution and General Studies, win state essay debate, and secure top university merit.',
   },
@@ -800,13 +800,13 @@ export function getRoadmapByRank(
   let rationale = '';
 
   if (baseDef.streamId === 'PCM') {
-    rationale = `${firstName}'s cognitive profile is characterized by strong spatial visualization (${scores.aptitude?.spatial || 75}%) and analytical problem solving (${scores.aptitude?.reasoning || 78}%), supporting high technical execution in engineering, computational algorithms, and quantitative technology architecture.`;
+    rationale = `${firstName}'s cognitive profile is characterized by strong spatial visualization (${scores.aptitude?.spatial ?? 0}%) and analytical problem solving (${scores.aptitude?.reasoning ?? 0}%), supporting high technical execution in engineering, computational algorithms, and quantitative technology architecture.`;
   } else if (baseDef.streamId === 'PCB') {
-    rationale = `${firstName} exhibits strong inductive reasoning (${scores.aptitude?.reasoning || 78}%) alongside keen scientific inquiry and empathy (${scores.personality?.agreeableness || 74}%). This diagnostic profile demonstrates optimal intrinsic alignment with living systems, healthcare, clinical sciences, and medical problem-solving.`;
+    rationale = `${firstName} exhibits strong inductive reasoning (${scores.aptitude?.reasoning ?? 0}%) alongside keen scientific inquiry and empathy (${scores.personality?.agreeableness ?? 0}%). This diagnostic profile demonstrates optimal intrinsic alignment with living systems, healthcare, clinical sciences, and medical problem-solving.`;
   } else if (baseDef.streamId === 'COMMERCE') {
-    rationale = `${firstName} demonstrates well-rounded quantitative reasoning (${scores.aptitude?.numerical || 78}%) alongside structured organization (${scores.personality?.conscientiousness || 76}% Conscientiousness). This commercial profile excels in financial decision modeling, corporate strategy, trade economics, and enterprise management.`;
+    rationale = `${firstName} demonstrates well-rounded quantitative reasoning (${scores.aptitude?.numerical ?? 0}%) alongside structured organization (${scores.personality?.conscientiousness ?? 0}% Conscientiousness). This commercial profile excels in financial decision modeling, corporate strategy, trade economics, and enterprise management.`;
   } else {
-    rationale = `${firstName} displays strong verbal reasoning (${scores.aptitude?.verbal || 78}%) combined with rich abstract curiosity (${scores.personality?.openness || 75}% Openness). This profile thrives in legal reasoning, public policy, psychological inquiry, creative communication, and interdisciplinary socio-cultural synthesis.`;
+    rationale = `${firstName} displays strong verbal reasoning (${scores.aptitude?.verbal ?? 0}%) combined with rich abstract curiosity (${scores.personality?.openness ?? 0}% Openness). This profile thrives in legal reasoning, public policy, psychological inquiry, creative communication, and interdisciplinary socio-cultural synthesis.`;
   }
 
   if (isCloseFit) {
@@ -855,7 +855,7 @@ function createPreparationRoadmap(
     pathwayRankLabel: rankLabel,
     fitScore,
     isInPreparation: true,
-    rationale: `A customized diagnostic roadmap for ${name} is currently in final calibration by our academic curriculum division for ${firstName}. This vector remains a verified high-compatibility pathway.`,
+    rationale: `A detailed roadmap for ${name} is not yet available in this report. ${firstName} can go through this option in a counselling session.`,
     foundation: {
       subjects: ['Core Academic Curriculum Foundation', 'Quantitative & Analytical Methods', 'Communication & Technical Writing'],
       exams: ['National Central Board Examinations', 'University Admission Aptitude Tests'],
@@ -865,7 +865,7 @@ function createPreparationRoadmap(
       {
         degree: `Undergraduate Degree in ${name}`,
         specialization: 'Comprehensive Subject Concentration',
-        whyFits: 'Aligned with candidate aptitude profile.',
+        whyFits: 'Ranked from the student\'s answers; discuss the details with a counsellor.',
         careerOutcomes: `Professional Specialization in ${name}`,
       },
     ],

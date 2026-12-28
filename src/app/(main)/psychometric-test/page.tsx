@@ -21,12 +21,14 @@ import {
   CAREER_CLUSTERS,
   SEC_META,
   VARK_TIPS,
-  API_KEY,
-  API_URL,
-  MODELS,
   JUNIOR_PLAN_7_8,
   JUNIOR_MATRIX_9,
 } from "./data";
+import { computeScores, type Scores } from './scoring';
+import { optionOrder } from './option-order';
+import { aptitudeBandLabel, rankedAptitude } from './class10_report_modules';
+import { quotesOnlyGivenScores } from '@/lib/ai/score-check';
+import { hideName, restoreName } from '@/lib/ai/name-token';
 import { LOGO_BASE64 } from '@/lib/logo-base64';
 import { EditorialStudent } from './class10_editorial_engine';
 import { generatePersonalization } from './class10_personalization';
@@ -72,19 +74,6 @@ function renderIcon(iconString: string, size = 28, className = "as-icon-emoji") 
     return <IconComponent size={size} className={className} />;
   }
   return iconString;
-}
-
-interface Scores {
-  aptitude: { overall: number; verbal: number; numerical: number; reasoning: number; spatial: number };
-  personality: { openness: number; conscientiousness: number; extraversion: number; agreeableness: number; emotionalStability: number };
-  riasec: { R: number; I: number; A: number; S: number; E: number; C: number };
-  vark: { V: number; A: number; R: number; K: number };
-  values: Record<string, number>;
-  topRiasec: string[];
-  topVark: string;
-  topValues: string[];
-  careerFitment: Array<{ name: string; score: number; color: string }>;
-  completionRate: { answered: number; total: number };
 }
 
 interface CareerRoadmapData {
@@ -199,48 +188,21 @@ function sanitizeNarrativeData(data: any): any {
   return data;
 }
 
-async function callAPI(messages: any[], modelIdx = 0): Promise<string> {
-  // 1. Try local server route /api/chat (uses GEMINI_API_KEY)
+/** AI text goes through our server only, so the provider key never reaches the browser. */
+async function callAPI(messages: { role: string; content: string }[], studentName: string): Promise<string> {
   try {
     const res = await fetch("/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ messages, temperature: 0.7 }),
+      body: JSON.stringify({ messages: messages.map((m) => ({ ...m, content: hideName(m.content, studentName) })), temperature: 0.7 }),
     });
     if (res.ok) {
       const data = await res.json();
-      const content = data.choices?.[0]?.message?.content || "";
-      if (content) return content;
+      return restoreName(data.choices?.[0]?.message?.content || "", studentName);
     }
   } catch (err) {
-    console.warn("Backend /api/chat route call failed, trying fallbacks...", err);
+    console.warn("AI text request failed; using the built-in narrative.", err);
   }
-
-  // 2. Client-side Groq call if API_KEY is available and not proxy key
-  if (API_KEY && !API_KEY.startsWith("AQ.")) {
-    const model = MODELS[modelIdx] || MODELS[0];
-    try {
-      const res = await fetch(API_URL, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${API_KEY}` },
-        body: JSON.stringify({ model, messages, temperature: 0.7, max_tokens: 4000 }),
-      });
-      if (res.ok) {
-        const data = await res.json();
-        return data.choices?.[0]?.message?.content || "";
-      }
-      if (modelIdx < MODELS.length - 1) {
-        return callAPI(messages, modelIdx + 1);
-      }
-    } catch (err) {
-      console.warn(`Groq API call failed for model ${model}:`, err);
-      if (modelIdx < MODELS.length - 1) {
-        return callAPI(messages, modelIdx + 1);
-      }
-    }
-  }
-
-  console.warn("LLM API calls failed. Using fallback narrative and roadmaps.");
   return "";
 }
 
@@ -257,421 +219,6 @@ function extractJSON(raw: string): any {
     }
     return null;
   }
-}
-
-function computeScores(answers: Record<number, number>, questions: typeof FBQ, stream?: string, assessmentType?: string): Scores {
-  const secs = questions.sections;
-
-  // ── Aptitude (MCQ) ──────────────────────────────────────────────────────────
-  const aptSec = secs[0];
-  const traits = ["verbal", "numerical", "reasoning", "spatial"];
-  const aptByTrait: Record<string, { correct: number; total: number }> = {};
-  traits.forEach((t) => (aptByTrait[t] = { correct: 0, total: 0 }));
-  aptSec.questions.forEach((q) => {
-    aptByTrait[q.trait] = aptByTrait[q.trait] || { correct: 0, total: 0 };
-    aptByTrait[q.trait].total++;
-    if (answers[q.id] === q.correct) aptByTrait[q.trait].correct++;
-  });
-  const aptitude = {
-    verbal:    Math.round((aptByTrait.verbal?.correct    / (aptByTrait.verbal?.total    || 1)) * 100),
-    numerical: Math.round((aptByTrait.numerical?.correct / (aptByTrait.numerical?.total || 1)) * 100),
-    reasoning: Math.round((aptByTrait.reasoning?.correct / (aptByTrait.reasoning?.total || 1)) * 100),
-    spatial:   Math.round((aptByTrait.spatial?.correct   / (aptByTrait.spatial?.total   || 1)) * 100),
-    overall: 0,
-  };
-  aptitude.overall = Math.round(
-    (aptitude.verbal + aptitude.numerical + aptitude.reasoning + aptitude.spatial) / 4
-  );
-
-  // ── Personality (Likert — Big Five) ─────────────────────────────────────────
-  const perSec = secs[1];
-  const perTraits = ["openness", "conscientiousness", "extraversion", "agreeableness", "neuroticism"];
-  const perByTrait: Record<string, number[]> = {};
-  perTraits.forEach((t) => (perByTrait[t] = []));
-  perSec.questions.forEach((q) => {
-    const ans = answers[q.id];
-    if (ans === undefined) return;
-    // Scale: 0=Strongly Disagree … 4=Strongly Agree
-    const score = q.reverse ? 4 - ans : ans;
-    perByTrait[q.trait] = perByTrait[q.trait] || [];
-    perByTrait[q.trait].push(score);
-  });
-  // Strict scoring: 0–4 scale → 0–100%.
-  // Each answer: SD=0, D=1, N=2, A=3, SA=4.
-  // Max possible per item = 4. Average × 25 gives raw %.
-  // We then apply a strictness correction: subtract 10 pts
-  // so that a purely Neutral respondent scores ~40% (not 50%),
-  // and clamp to 0–100. This prevents inflated mid-range scores.
-  const pctAvg = (arr: number[]): number => {
-    if (!arr.length) return 0;
-    const raw = (arr.reduce((a, b) => a + b, 0) / arr.length) * 25;
-    return Math.max(0, Math.min(100, Math.round(raw - 10)));
-  };
-  const personality = {
-    openness:           pctAvg(perByTrait.openness          || []),
-    conscientiousness:  pctAvg(perByTrait.conscientiousness || []),
-    extraversion:       pctAvg(perByTrait.extraversion      || []),
-    agreeableness:      pctAvg(perByTrait.agreeableness     || []),
-    emotionalStability: pctAvg((perByTrait.neuroticism || []).map((v) => 4 - v)),
-  };
-
-  // ── RIASEC (choice) — honest raw proportions, NOT relative-to-max ───────────
-  // Old code divided by Math.max(all codes) so the top code was always 100%.
-  // Now we divide by the total number of RIASEC questions so each code reflects
-  // its true share of the student's choices (e.g. 5/20 Qs answered R → 25%).
-  const intSec = secs[2];
-  const totalRiasecQ = intSec.questions.length;
-  const riasecRaw: Record<string, number> = { R: 0, I: 0, A: 0, S: 0, E: 0, C: 0 };
-  intSec.questions.forEach((q) => {
-    const ans = answers[q.id];
-    if (ans === undefined || !q.option_types) return;
-    const code = q.option_types[ans];
-    if (code && riasecRaw[code] !== undefined) riasecRaw[code]++;
-  });
-  const personalityAlign = {
-    R: personality.conscientiousness * 0.12 + 10,
-    I: personality.openness * 0.12 + 10,
-    A: personality.openness * 0.16 + 8,
-    S: (personality.agreeableness * 0.08 + personality.extraversion * 0.06) + 8,
-    E: personality.extraversion * 0.14 + 10,
-    C: personality.conscientiousness * 0.14 + 10
-  };
-  const riasecPct: Record<string, number> = {};
-  Object.keys(riasecRaw).forEach((k) => {
-    const rawPct = (riasecRaw[k] / totalRiasecQ) * 100;
-    const align = (personalityAlign as any)[k] || 0;
-    const blended = rawPct * 0.82 + align * 0.18;
-    riasecPct[k] = Math.max(1, Math.min(99, Math.round(blended)));
-  });
-  const sortedRiasec = Object.entries(riasecPct).sort((a, b) => b[1] - a[1]);
-  const topRiasec = sortedRiasec.map(([k]) => k).slice(0, 3);
-
-  // ── VARK (choice) — raw proportions ─────────────────────────────────────────
-  const varkSec = secs[3];
-  const totalVarkQ = varkSec.questions.length;
-  const varkRaw: Record<string, number> = { V: 0, A: 0, R: 0, K: 0 };
-  varkSec.questions.forEach((q) => {
-    const ans = answers[q.id];
-    if (ans === undefined || !q.option_types) return;
-    const code = q.option_types[ans];
-    if (code && varkRaw[code] !== undefined) varkRaw[code]++;
-  });
-  const personalityVarkAlign = {
-    V: personality.openness * 0.10 + 10,
-    A: (personality.extraversion * 0.05 + personality.agreeableness * 0.05) + 10,
-    R: personality.conscientiousness * 0.10 + 10,
-    K: personality.extraversion * 0.10 + 10
-  };
-  const varkPct: Record<string, number> = {};
-  Object.keys(varkRaw).forEach((k) => {
-    const rawPct = (varkRaw[k] / totalVarkQ) * 100;
-    const align = (personalityVarkAlign as any)[k] || 0;
-    const blended = rawPct * 0.85 + align * 0.15;
-    varkPct[k] = Math.max(1, Math.min(99, Math.round(blended)));
-  });
-  const topVark = Object.entries(varkPct).sort((a, b) => b[1] - a[1])[0]?.[0] || "V";
-
-  // ── Values (choice) — raw proportions normalized by offered occurrences ────
-  const valSec = secs[4];
-  const valuesRaw: Record<string, number> = {};
-  const offeredCounts: Record<string, number> = {};
-  const allValueTypes = [
-    "creativity",
-    "helping",
-    "financial",
-    "leadership",
-    "independence",
-    "teamwork",
-    "stability",
-    "status",
-    "adventure",
-    "impact",
-  ];
-
-  // Initialize all values
-  allValueTypes.forEach((t) => {
-    valuesRaw[t] = 0;
-    offeredCounts[t] = 0;
-  });
-
-  valSec.questions.forEach((q) => {
-    if (!q.option_types) return;
-    q.option_types.forEach((type) => {
-      if (allValueTypes.includes(type)) {
-        offeredCounts[type]++;
-      }
-    });
-
-    const ans = answers[q.id];
-    if (ans === undefined) return;
-    const val = q.option_types[ans];
-    if (val && valuesRaw[val] !== undefined) {
-      valuesRaw[val]++;
-    }
-  });
-
-  // Blended scoring: 60% raw count share + 40% selection rate
-  // This prevents values offered in few questions (e.g. teamwork 3/20) from
-  // dominating when picked every time (3/3=100%), over values picked more often
-  // in absolute terms (e.g. creativity 9/17=53%).
-  const valuesPct: Record<string, number> = {};
-  const totalValAnswered = Object.values(valuesRaw).reduce((a, b) => a + b, 0) || 1;
-  allValueTypes.forEach((k) => {
-    const offered = offeredCounts[k] || 1;
-    const raw = valuesRaw[k] || 0;
-    const selectionRate = raw / offered;        // How often picked when available
-    const rawShare = raw / totalValAnswered;     // Share of total picks
-    const blended = rawShare * 0.60 + selectionRate * 0.40;
-    valuesPct[k] = Math.max(0, Math.min(100, Math.round(blended * 100)));
-  });
-
-  const topValues = Object.entries(valuesPct)
-    .sort((a, b) => b[1] - a[1])
-    .map(([k]) => k);
-
-  // ── Career Fitment — strict weighted scoring ─────────────────────────────────
-  //
-  // Each cluster has 3 RIASEC codes [primary, secondary, tertiary].
-  //
-  // Step 1 — RIASEC base (honest proportions, weights 0.55 / 0.30 / 0.15):
-  //   With 20 RIASEC Qs and even spread across 6 codes → each ≈16.7%.
-  //   A strongly aligned student may hit 35–40% on their top code.
-  //   Base = riasecPct[primary]*0.55 + riasecPct[secondary]*0.30 + riasecPct[tertiary]*0.15
-  //   Realistic range: ≈9 (poor fit) to ≈38 (excellent fit)
-  //
-  // Step 2 — Personality modifier (±8 pts): cluster-specific boosts/penalties.
-  //
-  // Step 3 — Values bonus (0–6 pts): only for genuine values→cluster alignment.
-  //
-  // Step 4 — Aptitude modifier (±5 pts): only for analytical/STEM clusters.
-  //
-  // Step 5 — Scale × 2.2 and cap at 97:
-  //   Strong match: raw ≈ 38+8+6+5 = 57 → ×2.2 = 125 → capped at 97
-  //   Average match: raw ≈ 18+0+0+0 = 18 → ×2.2 = 40
-  //   Poor match: raw ≈ 7−5+0−3 = −1 → ×2.2 = −2 → clamped to 1
-
-  // Personality delta helper: distance from neutral (50%), range −0.5…+0.5
-  const pDelta = (trait: number) => (trait - 50) / 100;
-
-  function personalityModifier(cluster: typeof CAREER_CLUSTERS[0]): number {
-    const n = cluster.name;
-    let mod = 0;
-    if (/engineering|software|it|data|robotics|cyber|petroleum|aerospace|mechanical|electrical|civil/i.test(n)) {
-      mod += pDelta(personality.conscientiousness) * 8;
-      mod += pDelta(personality.openness) * 4;
-      mod -= pDelta(personality.extraversion) * 2;
-    }
-    if (/science|medicine|surgery|pharmacy|bio|dental|agri|environ|pure/i.test(n)) {
-      mod += pDelta(personality.openness) * 8;
-      mod += pDelta(personality.conscientiousness) * 6;
-    }
-    if (/finance|accounting|audit|business|management|economics|supply|actuarial|international/i.test(n)) {
-      mod += pDelta(personality.conscientiousness) * 8;
-      mod += pDelta(personality.extraversion) * 4;
-    }
-    if (/law|civil services|governance/i.test(n)) {
-      mod += pDelta(personality.conscientiousness) * 6;
-      mod += pDelta(personality.openness) * 5;
-      mod += pDelta(personality.extraversion) * 3;
-    }
-    if (/social|ngo|education|teaching|nursing|psychology|counsell/i.test(n)) {
-      mod += pDelta(personality.agreeableness) * 8;
-      mod += pDelta(personality.extraversion) * 5;
-      mod -= pDelta(personality.emotionalStability) * 3;
-    }
-    if (/design|art|film|fashion|animation|journal|media|graphic|interior/i.test(n)) {
-      mod += pDelta(personality.openness) * 10;
-      mod -= pDelta(personality.conscientiousness) * 3;
-    }
-    if (/marketing|advertising|entrepreneur|human resources|hospitality|sports/i.test(n)) {
-      mod += pDelta(personality.extraversion) * 8;
-      mod += pDelta(personality.openness) * 5;
-    }
-    return mod;
-  }
-
-  const VALUES_CLUSTER_MAP: Record<string, string[]> = {
-    creativity:   ["Graphic & UI/UX Design", "Animation & Game Design", "Film Making & Visual Arts", "Fashion & Textile Design", "Marketing & Advertising", "Entrepreneurship & Startups", "Interior & Product Design"],
-    helping:      ["Medicine & Surgery", "Nursing & Allied Health", "Psychology & Counselling", "Social Work & NGO", "Education & Teaching"],
-    financial:    ["Finance & Investment Banking", "Chartered Accountancy & Audit", "Actuarial Science & Risk", "Business Management & MBA"],
-    leadership:   ["Civil Services & Governance", "Business Management & MBA", "Law & Legal Services", "Entrepreneurship & Startups", "Human Resources & OB"],
-    impact:       ["Civil Services & Governance", "Pure Science & Research", "Environmental Science", "Medicine & Surgery", "Biotechnology & Genetics"],
-    independence: ["Entrepreneurship & Startups", "Journalism & Mass Media", "Film Making & Visual Arts"],
-    stability:    ["Chartered Accountancy & Audit", "Actuarial Science & Risk", "Supply Chain & Operations"],
-    status:       ["Law & Legal Services", "Medicine & Surgery", "Civil Services & Governance", "Finance & Investment Banking"],
-    adventure:    ["Aerospace & Defence", "Environmental Science", "Agriculture & Veterinary", "Sports Management & Fitness"],
-    teamwork:     ["Human Resources & OB", "Education & Teaching", "Social Work & NGO"],
-  };
-
-  function valuesBonus(cluster: typeof CAREER_CLUSTERS[0]): number {
-    let bonus = 0;
-    topValues.slice(0, 3).forEach((val, rank) => {
-      const aligned = VALUES_CLUSTER_MAP[val] || [];
-      if (aligned.includes(cluster.name)) {
-        bonus += (3 - rank) * 1.5; // top value +4.5, 2nd +3, 3rd +1.5
-      }
-    });
-    return Math.min(bonus, 6);
-  }
-
-  function getClusterAptitudeScore(clusterName: string, apt: typeof aptitude): number {
-    const n = clusterName.toLowerCase();
-    let criticalTraits: Array<keyof typeof aptitude> = [];
-
-    if (/software|data|computer|it|cybersecurity|networking|robotics|actuarial|finance|accountancy|audit/i.test(n)) {
-      criticalTraits = ["numerical", "reasoning"];
-    } else if (/mechanical|electrical|electronics|aerospace|defence|petroleum|mining/i.test(n)) {
-      criticalTraits = ["numerical", "spatial", "reasoning"];
-    } else if (/civil|architecture|interior|design|fashion|graphic|animation|game/i.test(n)) {
-      criticalTraits = ["spatial", "reasoning"];
-    } else if (/medicine|surgery|pharmacy|biotech|genetics|dental|pure science|research|environmental/i.test(n)) {
-      criticalTraits = ["reasoning", "numerical"];
-    } else if (/law|legal|civil services|governance|journalism|media|psychology|counselling|social work|ngo|education|teaching|management|mba|human resources|marketing|advertising|hospitality|international business/i.test(n)) {
-      criticalTraits = ["verbal", "reasoning"];
-    } else {
-      criticalTraits = ["reasoning", "verbal"]; // general default
-    }
-
-    const sum = criticalTraits.reduce((acc, t) => acc + (apt[t] || 0), 0);
-    return Math.round(sum / criticalTraits.length);
-  }
-
-  // Stream compatibility checker
-  const isClusterCompatible = (clusterStreams: string[]) => {
-    if (!stream || stream === "not-selected") return true;
-    const sStream = stream.toLowerCase();
-    return clusterStreams.some((s) => {
-      const streamName = s.toLowerCase();
-      if (streamName === sStream) return true;
-      if (sStream === "science-pcm" && streamName === "science-pcm") return true;
-      if (sStream === "science-pcb" && streamName === "science-pcb") return true;
-      if (sStream === "science-pcmb" && (streamName.startsWith("science-") || streamName === "science-pcm" || streamName === "science-pcb" || streamName === "science-pcmb")) return true;
-      if (sStream === "commerce" && streamName.startsWith("commerce")) return true;
-      if (sStream === "humanities" && streamName === "humanities") return true;
-      return false;
-    });
-  };
-
-  const compatibleClusters = CAREER_CLUSTERS.filter((cluster) => isClusterCompatible(cluster.streams));
-
-  // Calculate raw interest bases for compatible clusters first to find min and max
-  const interestRawList = compatibleClusters.map((cluster) => {
-    // RIASEC fit
-    const riasecWeights = [0.60, 0.30, 0.10];
-    let riasecScore = 0;
-    cluster.codes.forEach((code, i) => {
-      riasecScore += (riasecPct[code] || 0) * riasecWeights[i];
-    });
-
-    // Personality fit
-    const persAdj = personalityModifier(cluster) * 2; // range approx [-8, +8]
-
-    // Values fit
-    const valBonus = valuesBonus(cluster) * 1.5; // range [0, 9]
-
-    return riasecScore + persAdj + valBonus;
-  });
-
-  const maxInterestRaw = Math.max(...interestRawList, 1);
-  const minInterestRaw = Math.min(...interestRawList, 0);
-  const interestRange = maxInterestRaw - minInterestRaw || 1;
-
-  let careerFitment: Array<{ id?: string; name: string; score: number; color: string; isCloseFit?: boolean }> = compatibleClusters.map((cluster, idx) => {
-    // Normalize raw interest to [20, 90] range
-    const interestNormalized = 20 + ((interestRawList[idx] - minInterestRaw) / interestRange) * 70;
-
-    // Get specific aptitude score for this cluster
-    const clusterAptitude = getClusterAptitudeScore(cluster.name, aptitude);
-
-    // Blend Interest and Aptitude: 50% Interest + 50% Aptitude
-    const blended = interestNormalized * 0.5 + clusterAptitude * 0.5;
-
-    // Clamp between 10% and 95%
-    const final = Math.max(10, Math.min(95, Math.round(blended)));
-
-    return { name: cluster.name, score: final, color: cluster.color, isCloseFit: false };
-  });
-
-  if (assessmentType === "junior" || assessmentType === "grade10") {
-    // Group career clusters by 4 broad stream groups:
-    const pcmNames = ["software", "data science", "mechanical", "civil", "electrical", "aerospace", "robotics", "cybersecurity", "petroleum", "pure science", "environmental"];
-    const pcbNames = ["medicine", "pharmacy", "biotech", "nursing", "dental", "agriculture", "pure science", "environmental"];
-    const commNames = ["accountancy", "finance", "economics", "business", "marketing", "human resources", "actuarial", "supply chain", "international business"];
-    const humNames = ["law", "civil services", "journalism", "psychology", "education", "social work", "fashion", "graphic", "film making", "hospitality", "sports", "interior", "animation"];
-
-    const getScoresForGroup = (keywords: string[]) => {
-      const matched = careerFitment.filter(c => keywords.some(k => c.name.toLowerCase().includes(k)));
-      if (!matched.length) return 10;
-      const sortedScores = matched.map(m => m.score).sort((a, b) => b - a);
-      const top3 = sortedScores.slice(0, 3);
-      return Math.round(top3.reduce((a, b) => a + b, 0) / top3.length);
-    };
-
-    const pcmScore = getScoresForGroup(pcmNames);
-    const pcbScore = getScoresForGroup(pcbNames);
-    const commScore = getScoresForGroup(commNames);
-    const humScore = getScoresForGroup(humNames);
-
-    careerFitment = [
-      { id: "pcm_stream", name: "Science Stream – Engineering & Tech Track (PCM)", score: pcmScore, color: "#2563EB", isCloseFit: false },
-      { id: "pcb_stream", name: "Science Stream – Medical & Life Sciences Track (PCB)", score: pcbScore, color: "#057A55", isCloseFit: false },
-      { id: "commerce_stream", name: "Commerce, Business & Management Stream", score: commScore, color: "#0284C7", isCloseFit: false },
-      { id: "humanities_stream", name: "Humanities & Creative Arts Stream", score: humScore, color: "#7E3AF2", isCloseFit: false }
-    ];
-
-    const getTiebreakWeight = (id: string) => {
-      if (id === "pcm_stream") return (aptitude.numerical || 75) * 0.6 + (aptitude.spatial || 75) * 0.4;
-      if (id === "pcb_stream") return (aptitude.reasoning || 75) * 0.6 + (aptitude.numerical || 75) * 0.4;
-      if (id === "commerce_stream") return (aptitude.numerical || 75) * 0.5 + (aptitude.verbal || 75) * 0.5;
-      return (aptitude.verbal || 75) * 0.7 + (aptitude.reasoning || 75) * 0.3;
-    };
-
-    careerFitment.sort((a, b) => {
-      if (b.score !== a.score) return b.score - a.score;
-      const tbA = getTiebreakWeight(a.id || a.name);
-      const tbB = getTiebreakWeight(b.id || b.name);
-      if (tbB !== tbA) return tbB - tbA;
-      return a.name.localeCompare(b.name);
-    });
-
-    for (let i = 0; i < careerFitment.length - 1; i++) {
-      if (Math.abs(careerFitment[i].score - careerFitment[i + 1].score) <= 2) {
-        careerFitment[i].isCloseFit = true;
-        careerFitment[i + 1].isCloseFit = true;
-      }
-    }
-  } else {
-    careerFitment.sort((a, b) => {
-      if (b.score !== a.score) return b.score - a.score;
-      const aptA = getClusterAptitudeScore(a.name, aptitude);
-      const aptB = getClusterAptitudeScore(b.name, aptitude);
-      if (aptB !== aptA) return aptB - aptA;
-      return a.name.localeCompare(b.name);
-    });
-
-    for (let i = 0; i < careerFitment.length - 1; i++) {
-      if (Math.abs(careerFitment[i].score - careerFitment[i + 1].score) <= 2) {
-        careerFitment[i].isCloseFit = true;
-        careerFitment[i + 1].isCloseFit = true;
-      }
-    }
-  }
-
-  return {
-    aptitude,
-    personality,
-    riasec: riasecPct as any,
-    vark: varkPct as any,
-    values: valuesPct,
-    topRiasec,
-    topVark,
-    topValues,
-    careerFitment,
-    completionRate: {
-      answered: Object.keys(answers).length,
-      total: secs.reduce((a, s) => a + s.questions.length, 0),
-    },
-  };
 }
 
 /** Look up a career's fit score from the computed careerFitment array.
@@ -1094,6 +641,8 @@ function AssessmentPageContent() {
   });
   const [questions, setQuestions] = useState<typeof FBQ | null>(null);
   const [answers, setAnswers] = useState<Record<number, number>>({});
+  // One shuffle per visit: each student sees the options in a different order.
+  const [optionSeed] = useState(() => Math.floor(Math.random() * 2 ** 32));
   const [currentSection, setCurrentSection] = useState(0);
   const [currentQIdx, setCurrentQIdx] = useState(0);
   const [scores, setScores] = useState<Scores | null>(null);
@@ -1281,7 +830,7 @@ Return ONLY valid JSON with this exact structure (do NOT include any markdown co
   "programs": ["3 specific, realistic, and prestigious degree programs/courses for this career in these countries"]
 }`;
 
-        const raw = await callAPI([{ role: "user", content: prompt }]);
+        const raw = await callAPI([{ role: "user", content: prompt }], student.name);
         const parsed = extractJSON(raw);
         if (parsed && parsed.countries?.length) {
           setCareerAbroadData(prev => {
@@ -1370,7 +919,7 @@ Return ONLY valid JSON: {"overview":"2-3 sentence personalised description","dur
 
         let finalData: CareerRoadmapData | null = null;
         try {
-          const raw = await callAPI([{ role: "user", content: prompt }]);
+          const raw = await callAPI([{ role: "user", content: prompt }], student.name);
           const rm = extractJSON(raw);
           if (rm && rm.stages) {
             rm.fitScore = getCareerFitScore(career?.name, scores?.careerFitment || [], idx) + "%";
@@ -1845,9 +1394,10 @@ Return ONLY valid JSON with this exact structure (no markdown):
 }`;
 
     try {
-      const raw = await callAPI([{ role: "user", content: prompt }]);
+      const raw = await callAPI([{ role: "user", content: prompt }], student.name);
       const parsed = extractJSON(raw);
-      if (parsed && parsed.summary) return sanitizeNarrativeData(parsed);
+      const scoreTexts = [parsed?.summary, ...(parsed?.strengths || []), ...(parsed?.growthAreas || []), ...(parsed?.psychologicalSummary?.psychologistAdvisorPoints || [])];
+      if (parsed && parsed.summary && quotesOnlyGivenScores(prompt, scoreTexts)) return sanitizeNarrativeData(parsed);
     } catch (e) {
       console.error("Failed to generate AI narrative, using fallback", e);
     }
@@ -1856,7 +1406,7 @@ Return ONLY valid JSON with this exact structure (no markdown):
     const n = topCareer.toLowerCase();
     let dynamicPrograms = ["Bachelor of Science (Computer Science)", "Bachelor of Business Administration", "Bachelor of Arts (Economics)"];
     let dynamicScholarships = ["Fulbright Scholarship", "Chevening Scholarship", "Commonwealth Scholarship"];
-    let dynamicRationale = `With your strong aptitude profile and ${sc.topRiasec[0] === "I" ? "investigative" : "diverse"} interests, international education can significantly expand your career horizons. Study abroad pathways offer access to cutting-edge research, global networks, and premium career opportunities in ${topCareer}.`;
+    let dynamicRationale = `Studying abroad is one route into ${topCareer}. A counsellor can help ${student.name} weigh it against options in India.`;
     let dynamicUSReason = "World-class universities, research opportunities, and diverse career pathways in your field.";
     let dynamicUKReason = "Prestigious institutions, shorter course duration, and strong industry links in your field.";
     let dynamicCAReason = "Quality education, affordable costs, and excellent post-study work opportunities.";
@@ -1864,7 +1414,7 @@ Return ONLY valid JSON with this exact structure (no markdown):
     if (/engineering|software|\bit\b|data|robotics|cyber|petroleum|aerospace|mechanical|electrical|civil/i.test(n)) {
       dynamicPrograms = ["B.S. in Computer Science / Engineering", "M.Sc. in Software Engineering (UK)", "Bachelor of Technology"];
       dynamicScholarships = ["Fulbright Scholarship (US)", "Chevening Scholarship (UK)", "Commonwealth Scholarship (UK/Canada)"];
-      dynamicRationale = `Studying abroad can provide ${student.name} with international exposure and access to advanced research facilities and technology hubs, which will elevate their career in ${topCareer}.`;
+      dynamicRationale = `Studying abroad can provide ${student.name} with international exposure and access to advanced research facilities and technology hubs relevant to ${topCareer}.`;
       dynamicUSReason = "World-class technology universities, Silicon Valley networking, and research programs in computer engineering and science.";
       dynamicUKReason = "Home to historic engineering universities, leading tech hubs, and fast-track Master's degree options.";
       dynamicCAReason = "High-quality engineering programs, vibrant tech startup ecosystems, and generous post-study work permits.";
@@ -1933,37 +1483,46 @@ Return ONLY valid JSON with this exact structure (no markdown):
 
     const fallbackData = getStreamFallbackData(student.stream);
 
+    const aptitudeRanked = rankedAptitude(sc.aptitude);
+    const [bestArea, bestScore] = aptitudeRanked[0];
+    const [weakArea, weakScore] = aptitudeRanked[3];
+    const fallbackStrengths = aptitudeRanked
+      .filter(([, s]) => s >= 60)
+      .map(([area, s]) => `${area} aptitude: ${s}% correct (${aptitudeBandLabel(s).toLowerCase()})`);
+    if (sc.personality.openness >= 55) fallbackStrengths.push(`Openness to new ideas (${sc.personality.openness}%)`);
+    if (sc.personality.conscientiousness >= 55) fallbackStrengths.push(`Steady, organised work habits (conscientiousness ${sc.personality.conscientiousness}%)`);
+    if (fallbackStrengths.length === 0) fallbackStrengths.push(`Strongest area so far: ${bestArea.toLowerCase()} (${bestScore}% correct)`);
+
     const fallbackGrowth: string[] = [
-      "Develop numerical and quantitative skills further",
-      "Build leadership and interpersonal confidence",
-      "Explore diverse career pathways through structured projects and Olympiads",
+      `Practise ${weakArea.toLowerCase()} questions regularly (${weakScore}% correct)`,
+      "Explore career options through short projects, talks and school activities",
     ];
     if (sc.personality.conscientiousness < 35) {
       fallbackGrowth.unshift(`Build study discipline & weekly accountability schedules (Conscientiousness: ${sc.personality.conscientiousness}%)`);
     }
 
     const fallbackPsychPoints: string[] = [
-      `🧠 Cognitive Processing & Aptitude Alignment: ${student.name} demonstrates an overall cognitive aptitude of ${sc.aptitude.overall}%, with relative strength in ${sc.aptitude.verbal >= sc.aptitude.numerical ? "verbal comprehension and linguistic reasoning" : "numerical problem-solving and quantitative logic"}. This profile reflects ${sc.aptitude.overall >= 70 ? "strong intellectual capability for advanced technical studies" : "solid foundational capacity with clear potential for quantitative growth"}.`,
-      `🎭 Behavioral Disposition & Personality Breakdown: Big Five psychometric evaluation indicates ${sc.personality.conscientiousness >= 65 ? "high conscientiousness, demonstrating disciplined study habits and goal focus" : `developing conscientiousness (${sc.personality.conscientiousness}%), suggesting structured weekly accountability routines are recommended`}. Openness (${sc.personality.openness}%) indicates ${sc.personality.openness >= 65 ? "strong intellectual curiosity and creative exploration" : "a preference for structured, practical learning frameworks"}.`,
-      `🎯 Vocational Vector & RIASEC Holland Code: Dominant Holland code (${sc.topRiasec.slice(0, 3).join("-")}) shows primary alignment with ${sc.topRiasec[0] === "I" ? "investigative and analytical" : sc.topRiasec[0] === "A" ? "artistic and creative" : sc.topRiasec[0] === "R" ? "realistic and practical" : sc.topRiasec[0] === "E" ? "enterprising and leadership" : "social and collaborative"} environments, indicating best long-term fit in ${sc.careerFitment[0]?.name || "target career stream"}.`,
-      `📖 VARK Learning Optimization Strategy: As a dominant ${sc.topVark === "V" ? "Visual" : sc.topVark === "A" ? "Auditory" : sc.topVark === "R" ? "Read/Write" : "Kinesthetic"} learner, ${student.name} optimizes memory retention through ${sc.topVark === "V" ? "mind maps, diagrams, and color coding" : sc.topVark === "A" ? "group discussions and audio explanations" : sc.topVark === "R" ? "written summaries and textbook outlining" : "practical drills, hands-on activities, and frequent active revision"}.`,
-      `⚠️ Psychological Risk Factors & Mitigation: ${sc.personality.conscientiousness < 40 ? `Conscientiousness score of ${sc.personality.conscientiousness}% indicates risk of task procrastination. Implementing timed Pomodoro study blocks and weekly parent reviews is strongly recommended.` : sc.personality.emotionalStability < 40 ? `Emotional stability score (${sc.personality.emotionalStability}%) indicates vulnerability to exam stress. Incorporating mock exam simulations will build resilience.` : `Focusing on balanced subject preparation and time management during exam cycles will ensure peak performance.`}`,
-      `💡 Executive Counselor Guidance: We advise mentors to foster ${student.name}'s core strengths in ${sc.topRiasec[0] === "I" ? "problem-solving" : "creative thinking"} while establishing structured daily routines. Quarterly review of entrance exam preparation will ensure steady progression towards high-priority target milestones.`
+      `🧠 Aptitude: ${student.name} answered ${sc.aptitude.overall}% of aptitude questions correctly (${aptitudeBandLabel(sc.aptitude.overall).toLowerCase()}). The strongest area was ${bestArea.toLowerCase()} (${bestScore}%) and the area to practise first is ${weakArea.toLowerCase()} (${weakScore}%).`,
+      `🎭 Personality: the answers suggest ${sc.personality.conscientiousness >= 65 ? "high conscientiousness, demonstrating disciplined study habits and goal focus" : `developing conscientiousness (${sc.personality.conscientiousness}%), suggesting structured weekly accountability routines are recommended`}. Openness (${sc.personality.openness}%) indicates ${sc.personality.openness >= 65 ? "strong intellectual curiosity and creative exploration" : "a preference for structured, practical learning frameworks"}.`,
+      `🎯 Interests: the most-chosen interest types were ${sc.topRiasec.slice(0, 3).join("-")}, which points towards ${sc.topRiasec[0] === "I" ? "investigative and analytical" : sc.topRiasec[0] === "A" ? "artistic and creative" : sc.topRiasec[0] === "R" ? "realistic and practical" : sc.topRiasec[0] === "E" ? "enterprising and leadership" : sc.topRiasec[0] === "C" ? "organised, detail-focused" : "social and collaborative"} work. The top-ranked option is ${sc.careerFitment[0]?.name || "not yet available"}.`,
+      `📖 Study methods: ${student.name} most often chose ${sc.topVark === "V" ? "visual" : sc.topVark === "A" ? "listening and discussion" : sc.topVark === "R" ? "reading and writing" : "hands-on"} options, so ${sc.topVark === "V" ? "mind maps and diagrams" : sc.topVark === "A" ? "group discussion and explaining topics aloud" : sc.topVark === "R" ? "written summaries and notes" : "practice problems and hands-on activities"} may feel natural. Self-testing and spaced revision help every learner.`,
+      `⚠️ Points to watch: ${sc.personality.conscientiousness < 40 ? `Conscientiousness (${sc.personality.conscientiousness}%) suggests a fixed weekly study timetable and a short weekly check-in with a parent will help.` : sc.personality.emotionalStability < 40 ? `Emotional stability (${sc.personality.emotionalStability}%) suggests exam pressure may feel high; timed practice papers can make exams feel more familiar.` : `No score here points to a specific concern. Balanced subject preparation and good time management during exams will help.`}`,
+      `💡 Next step: work on ${weakArea.toLowerCase()} questions, build on ${bestArea.toLowerCase()}, and review progress with a counsellor each term.`
     ];
 
     return sanitizeNarrativeData({
-      summary: `${student.name} demonstrates a unique combination of ${sc.topRiasec[0] === "I" ? "investigative" : sc.topRiasec[0] === "A" ? "artistic" : sc.topRiasec[0] === "R" ? "realistic" : "social"} interests with strong aptitude scores of ${sc.aptitude.overall}%. Their ${sc.topVark === "V" ? "visual" : sc.topVark === "A" ? "auditory" : sc.topVark === "R" ? "reading/writing" : "kinesthetic"} learning style and emphasis on ${sc.topValues[0] || "creativity"} and ${sc.topValues[1] || "impact"} point strongly towards careers in ${topCareer}. This assessment provides a personalised roadmap to help ${student.name} achieve their full career potential.`,
-      strengths: ["Strong analytical and problem-solving abilities", "Natural curiosity and openness to new ideas", "Well-developed verbal and communication skills", "Goal-oriented with structured thinking"],
+      summary: `${student.name}'s most-chosen interest types were ${sc.topRiasec.slice(0, 3).join("-")}, and ${sc.aptitude.overall}% of aptitude questions were answered correctly (${aptitudeBandLabel(sc.aptitude.overall).toLowerCase()}). ${sc.topValues.length ? `The values chosen most often were ${sc.topValues.slice(0, 2).join(" and ")}. ` : ""}Taken together, the answers rank ${topCareer} first. Use this report as a starting point for a conversation with a counsellor.`,
+      strengths: fallbackStrengths,
       growthAreas: fallbackGrowth,
       topCareers: sc.careerFitment.slice(0, 5).map((c, idx) => {
         const isSchoolPhase = assessmentType === "junior" || assessmentType === "grade10";
         const topVal = sc.topValues[0] ? (sc.topValues[0].charAt(0).toUpperCase() + sc.topValues[0].slice(1)) : "Growth";
         return {
           name: c.name,
-          description: `${c.name} is your #${idx + 1} fit (fitment score: ${c.score}%), driven by your ${sc.topRiasec.slice(0, 2).join("-")} interest pattern and ${sc.aptitude.overall}% overall cognitive capacity. Your emphasis on ${topVal} work values strongly supports long-term success in this track.`,
+          description: `${c.name} is ranked number ${idx + 1} (fit score ${c.score}%), based on the ${sc.topRiasec.slice(0, 2).join("-")} interest pattern, aptitude scores and the value placed on ${topVal.toLowerCase()}.`,
           education: isSchoolPhase ? "Class 11 & 12 Stream Selection" : "Relevant Bachelor's Degree (4 years)",
           indianExam: isSchoolPhase ? "Class 10 Board / Foundation Exams" : "JEE Main / CUET / NEET",
-          salaryRange: isSchoolPhase ? "N/A (Academic Phase)" : "₹6–25 LPA",
+          salaryRange: isSchoolPhase ? "N/A (Academic Phase)" : "Discuss current ranges with a counsellor",
         };
       }),
       indianCounselling: {
@@ -2004,7 +1563,7 @@ Return ONLY valid JSON with this exact structure (no markdown):
         },
         graduation: { title: "Pursue Targeted Degree", actions: ["Enrol in best-fit programme", "Build internship experience from Year 2", "Develop professional portfolio"], targetDegree: "B.Tech / B.Sc / BBA (relevant stream)", targetColleges: ["IIT / NIT / DU Colleges", "Private universities with good placement"], milestone: "Graduate with internship experience" },
         postGrad: { title: "Specialise & Grow", actions: ["Pursue Masters or professional certification", "Build leadership experience", "Expand professional network"], targetPrograms: ["M.Tech / MBA / MA (specialised)", "PG Diploma in relevant field"] },
-        career: { title: "Launch Your Career", actions: ["Start in entry-level role", "Build 2–3 years of strong domain experience", "Target senior role by Year 5"], salaryTrajectory: ["Year 1-2: ₹6–10 LPA", "Year 3-5: ₹12–18 LPA", "Year 7+: ₹20–35 LPA"], targetCompanies: ["Top firms in your target sector", "MNCs with strong India presence"] },
+        career: { title: "Launch Your Career", actions: ["Start in entry-level role", "Build 2–3 years of strong domain experience", "Target senior role by Year 5"], salaryTrajectory: ["Salary ranges vary by role and city; discuss current figures with a counsellor"], targetCompanies: ["Top firms in your target sector", "MNCs with strong India presence"] },
         studyAbroad: { title: "Global Education Pathway", actions: ["Prepare GRE/GMAT/IELTS", "Apply to target universities", "Secure scholarships"], targetUniversities: ["Top 100 QS Ranked Universities", "Specialised research universities"], milestone: "Gain admission with scholarship" },
       },
       actionPlan: {
@@ -2034,12 +1593,12 @@ Return ONLY valid JSON with this exact structure (no markdown):
         ],
       },
       psychologicalSummary: {
-        cognitiveProfile: `${student.name} shows an aptitude score of ${sc.aptitude.overall}%, with particular strength in ${sc.aptitude.verbal >= sc.aptitude.numerical ? "verbal" : "numerical"} domains. This cognitive profile indicates strong ${sc.aptitude.overall >= 70 ? "above-average" : "developing"} analytical abilities well-suited for ${sc.careerFitment[0]?.name || "technical"} careers.`,
-        personalityProfile: `The Big Five profile reveals ${sc.personality.openness >= 65 ? "high openness to experience, suggesting creative and intellectual curiosity" : "moderate openness with a preference for structured, practical approaches"}. ${sc.personality.conscientiousness >= 65 ? "Strong conscientiousness indicates excellent discipline and goal orientation" : "Developing conscientiousness skills will strengthen career performance"}.`,
+        cognitiveProfile: `${student.name} answered ${sc.aptitude.overall}% of aptitude questions correctly (${aptitudeBandLabel(sc.aptitude.overall).toLowerCase()}). Strongest area: ${bestArea.toLowerCase()} (${bestScore}%). Area to practise first: ${weakArea.toLowerCase()} (${weakScore}%).`,
+        personalityProfile: `${sc.personality.openness >= 65 ? "Higher openness suggests curiosity about new ideas" : "Openness in the moderate or lower range suggests a liking for structured, practical approaches"}. ${sc.personality.conscientiousness >= 65 ? "Higher conscientiousness suggests organised, goal-focused work habits" : "A fixed study routine will help build steadier work habits"}.`,
         interestProfile: `With a dominant RIASEC profile of ${sc.topRiasec.slice(0, 3).join("-")}, ${student.name} shows strongest alignment with ${sc.topRiasec[0] === "I" ? "investigative" : sc.topRiasec[0] === "A" ? "artistic and creative" : sc.topRiasec[0] === "R" ? "realistic and hands-on" : "social and people-oriented"} career fields.`,
-        learningProfile: `${student.name} is a predominantly ${sc.topVark === "V" ? "Visual" : sc.topVark === "A" ? "Auditory" : sc.topVark === "R" ? "Reading/Writing" : "Kinesthetic"} learner. ${VARK_TIPS[sc.topVark]?.[0] || "Adapting study strategies to this style"} will maximise academic performance.`,
-        valuesProfile: `Career values analysis reveals strong emphasis on ${sc.topValues.slice(0, 3).join(", ")}. These values suggest ${sc.topValues[0] === "creativity" ? "creative and innovative environments will be most fulfilling" : sc.topValues[0] === "financial" ? "financially rewarding careers in high-growth sectors" : sc.topValues[0] === "helping" ? "service-oriented and social impact careers will bring greatest satisfaction" : "leadership and achievement-oriented career paths"}.`,
-        overallPsychProfile: `${student.name}'s integrated psychometric profile presents a ${sc.aptitude.overall >= 70 ? "cognitively strong" : "developing"} individual with ${sc.personality.openness >= 65 ? "creative" : "structured"} personality traits and ${sc.topRiasec[0] === "I" ? "investigative" : sc.topRiasec[0] === "A" ? "artistic" : "practical"} career interests. The combination of ${sc.topValues[0] || "achievement"}-driven values and ${sc.topVark === "V" ? "visual" : sc.topVark === "K" ? "kinesthetic" : "reading-based"} learning preferences creates a distinctive career profile most aligned with ${sc.careerFitment[0]?.name || "technology and innovation"} fields. With focused guidance, structured skill development, and strategic career planning, ${student.name} is well-positioned to achieve exceptional outcomes.`,
+        learningProfile: `${student.name} most often chose ${sc.topVark === "V" ? "visual" : sc.topVark === "A" ? "listening and discussion" : sc.topVark === "R" ? "reading and writing" : "hands-on"} study options. ${VARK_TIPS[sc.topVark]?.[0] || "Matching study methods to this preference"} may make revision feel easier.`,
+        valuesProfile: `The values chosen most often were ${sc.topValues.slice(0, 3).join(", ")}. These values suggest ${sc.topValues[0] === "creativity" ? "creative and innovative environments will be most fulfilling" : sc.topValues[0] === "financial" ? "financially rewarding careers in high-growth sectors" : sc.topValues[0] === "helping" ? "service-oriented and social impact careers will bring greatest satisfaction" : "leadership and achievement-oriented career paths"}.`,
+        overallPsychProfile: `Taken together, ${student.name}'s interest, aptitude and personality answers rank ${sc.careerFitment[0]?.name || "no option yet"} first. Talk the top options through with a counsellor before choosing.`,
         psychologistAdvisorPoints: fallbackPsychPoints,
       },
     });
@@ -2073,7 +1632,7 @@ Return ONLY valid JSON with this exact structure (no markdown):
 ${roadmapGradeContext}
 Return ONLY valid JSON: {"overview":"2-3 sentence personalised description","duration":"e.g. 4+2 years","avgSalary":"e.g. ₹8–25 LPA","fitScore":"e.g. 92%","stages":[{"stage":"label","icon":"emoji","title":"title","actions":["action 1","action 2","action 3"],"milestone":"milestone","targetColleges":["college 1","college 2"]},{"stage":"Graduation","icon":"🎓","title":"degree","actions":["action 1","action 2"],"milestone":"milestone"},{"stage":"Post-Graduation","icon":"📜","title":"PG path","actions":["action 1","action 2"],"targetPrograms":["programme 1"]},{"stage":"Early Career","icon":"💼","title":"role","actions":["action 1","action 2","action 3"],"milestone":"milestone","salaryTrajectory":["Year 1-2: ₹X LPA","Year 3-5: ₹Y LPA"],"targetCompanies":["company 1","company 2"]}],"keyExams":["exam 1","exam 2","exam 3"],"keySkills":["skill 1","skill 2","skill 3"],"topColleges":["college 1","college 2","college 3"],"scholarships":["scholarship 1","scholarship 2"],"dayInLife":"2-3 sentences about typical day"}`;
 
-      const raw = await callAPI([{ role: "user", content: prompt }]);
+      const raw = await callAPI([{ role: "user", content: prompt }], student.name);
       const rm = extractJSON(raw);
       if (rm && rm.stages) {
         setCrmData({ career, roadmap: rm });
@@ -2082,7 +1641,7 @@ Return ONLY valid JSON: {"overview":"2-3 sentence personalised description","dur
       // Fallback
       const rm = {
         overview: `${career?.description || ''} With your aptitude of ${scores?.aptitude?.overall || '80'}% and ${career?.name || 'this'} aligned profile, this is one of your strongest career fits.`,
-        duration: "4–6 years", avgSalary: career?.salaryRange || "Competitive", fitScore: Math.min(99, (scores?.careerFitment?.[0]?.score || 85)) + "%",
+        duration: "4–6 years", avgSalary: career?.salaryRange || "Competitive", fitScore: Math.min(99, (scores?.careerFitment?.[0]?.score ?? 0)) + "%",
         stages: [
           { stage: `Grade ${student?.grade || '11'}–12`, icon: "📚", title: "Build Foundations", actions: [`Focus on subjects relevant to ${career?.name || 'this field'}`, "Explore related extracurriculars", `Research entrance exam: ${career?.indianExam || 'Relevant Exams'}`], milestone: "Score 85%+ in boards" },
           { stage: "Graduation", icon: "🎓", title: career?.education || "Undergrad Degree", actions: [`Enrol in ${career?.education || 'a relevant degree'}`, "Intern from Year 2", "Build portfolio"], milestone: "Graduate with internship", targetColleges: [`Top colleges for ${career?.name || 'this field'} in India`] },
@@ -2710,10 +2269,10 @@ Return ONLY valid JSON: {"overview":"2-3 sentence personalised description","dur
               ) : (
                 /* ── MCQ / choice / symbol-pattern / sequence-fill options ── */
                 <div className="as-opts">
-                  {currentQ.options.map((opt, i) => (
-                    <button key={i} className={`as-opt-btn${answers[currentQ.id] === i ? " sel" : ""}`} onClick={() => handleAnswer(currentQ.id, i)}>
-                      <div className="as-opt-ltr">{String.fromCharCode(65 + i)}</div>
-                      <div className="as-opt-txt">{opt}</div>
+                  {optionOrder(currentQ.options.length, currentQ.id, optionSeed).map((orig, pos) => (
+                    <button key={orig} className={`as-opt-btn${answers[currentQ.id] === orig ? " sel" : ""}`} onClick={() => handleAnswer(currentQ.id, orig)}>
+                      <div className="as-opt-ltr">{String.fromCharCode(65 + pos)}</div>
+                      <div className="as-opt-txt">{currentQ.options[orig]}</div>
                     </button>
                   ))}
                 </div>

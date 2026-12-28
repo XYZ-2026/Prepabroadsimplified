@@ -425,8 +425,8 @@ export default function LandingNavbar() {
               )}
             </div>
 
-            {/* PROGRAMS */}
-            <div className="relative" onMouseEnter={() => enterMenu('programs')} onMouseLeave={leaveMenu}>
+            {/* PROGRAMS: the 800px panel is centred on the whole navbar, not its button, so it never runs off-screen */}
+            <div onMouseEnter={() => enterMenu('programs')} onMouseLeave={leaveMenu}>
               {menuTrigger('programs', 'Programs')}
               {openMenu === 'programs' && (
                 <div className={`${PANEL} w-[800px] max-h-[calc(100vh-90px)] overflow-y-auto grid grid-cols-[320px_1fr_1fr] gap-4`}>

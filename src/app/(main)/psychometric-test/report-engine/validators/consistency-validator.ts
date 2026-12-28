@@ -42,7 +42,9 @@ export function validateReportDataConsistency(
   const sc = data.scores;
   if (sc?.aptitude) {
     const apt = sc.aptitude;
-    const computedOverall = Math.round((apt.verbal + apt.numerical + apt.reasoning + apt.spatial) / 4);
+    // Every form now tests all four areas, so overall is their mean.
+    const measured = [apt.verbal, apt.numerical, apt.reasoning, apt.spatial];
+    const computedOverall = Math.round(measured.reduce((a, b) => a + b, 0) / measured.length);
     if (Math.abs(computedOverall - apt.overall) > 2) {
       discrepancies.push(
         `Aptitude math discrepancy: Overall aptitude score (${apt.overall}) deviates from calculated mean (${computedOverall}) of dimensions [V:${apt.verbal}, N:${apt.numerical}, R:${apt.reasoning}, S:${apt.spatial}]`
@@ -73,8 +75,8 @@ export function validateReportDataConsistency(
   // 4. Academic Roadmap Stage-1 Alignment
   if (data.academicRoadmap && data.academicRoadmap.length > 0) {
     const stage1 = data.academicRoadmap[0];
-    if (stage1.phase !== 'STAGE 1') {
-      discrepancies.push(`Roadmap phase error: First academic roadmap stage phase is '${stage1.phase}', expected 'STAGE 1'`);
+    if (stage1.phase !== 'Phase 1') {
+      discrepancies.push(`Roadmap phase error: First academic roadmap stage phase is '${stage1.phase}', expected 'Phase 1'`);
     }
   }
 

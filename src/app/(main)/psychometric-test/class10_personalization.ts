@@ -11,6 +11,7 @@
 
 import type { PersonalizationData, EditorialStudent, EditorialScores } from './class10_editorial_engine';
 import type { AlignmentResult } from './comparison-engine';
+import { aptitudeBandLabel, profileChecks, rankedAptitude } from './class10_report_modules';
 
 // ─── API Infrastructure ─────────────────────────────────────────────────────
 
@@ -131,7 +132,7 @@ IMPORTANT RULES:
 
 // ─── Fallback Template Personalization ──────────────────────────────────────
 
-function buildFallbackPersonalization(
+export function buildFallbackPersonalization(
   student: EditorialStudent,
   sc: EditorialScores,
   comparisonData?: AlignmentResult | null
@@ -154,36 +155,46 @@ function buildFallbackPersonalization(
     'Collaborative decision-making empowering student autonomy'
   ];
 
-  // Dynamically select strengths from candidate's genuine high scores (>= 60%)
-  const candidateStrengths: string[] = [];
-  if (sc.aptitude.numerical >= 80) candidateStrengths.push(`Exceptional numerical aptitude (${sc.aptitude.numerical}%) providing advanced quantitative problem solving`);
-  if (sc.aptitude.spatial >= 80) candidateStrengths.push(`Superior spatial visualization (${sc.aptitude.spatial}%) enabling rapid 3D mental rotation and systems mapping`);
-  if (sc.aptitude.reasoning >= 60) candidateStrengths.push(`High logical reasoning (${sc.aptitude.reasoning}%) supporting structured analytical deduction`);
-  if (sc.aptitude.verbal >= 60) candidateStrengths.push(`Solid verbal analysis (${sc.aptitude.verbal}%) facilitating structured technical communication`);
-  if (sc.personality.openness >= 50) candidateStrengths.push(`Active intellectual curiosity (Openness: ${sc.personality.openness}%) driving cross-disciplinary exploration`);
-  if (sc.personality.conscientiousness >= 60) candidateStrengths.push(`Disciplined conscientiousness (${sc.personality.conscientiousness}%) providing methodical task completion`);
-  if (sc.personality.emotionalStability >= 60) candidateStrengths.push(`Robust emotional stability (${sc.personality.emotionalStability}%) supporting calm exam performance`);
-  candidateStrengths.push(`Dominant ${topVarkLabel.toLowerCase()} learning modality accelerating theory encoding and retention`);
-  candidateStrengths.push(`Peak career fitment with ${sc.careerFitment?.[0]?.name || 'target domain'} (${sc.careerFitment?.[0]?.score || 85}% alignment)`);
+  const [best, , , worst] = rankedAptitude(sc.aptitude);
+  const { openness: o, conscientiousness: c, emotionalStability: es } = sc.personality;
+  const top = sc.careerFitment?.[0];
+  const riasecNames: Record<string, string> = { R: 'Realistic', I: 'Investigative', A: 'Artistic', S: 'Social', E: 'Enterprising', C: 'Conventional' };
+  const interestNames = (sc.topRiasec || []).slice(0, 2).map((code) => riasecNames[code] || code).join(' and ');
+  const varkMethods = sc.topVark === 'A' ? 'discussion and explaining topics aloud'
+    : sc.topVark === 'R' ? 'written notes, lists and summaries'
+    : sc.topVark === 'K' ? 'practice questions and hands-on projects'
+    : 'diagrams, charts and mind maps';
+
+  // Only measured scores above a clear threshold count as strengths.
+  const candidateStrengths: string[] = rankedAptitude(sc.aptitude)
+    .filter(([, score]) => score >= 60)
+    .map(([area, score]) => `${area} aptitude: ${score}% correct (${aptitudeBandLabel(score).toLowerCase()})`);
+  if (o >= 55) candidateStrengths.push(`Curiosity and openness to new ideas (Openness ${o}%)`);
+  if (c >= 55) candidateStrengths.push(`Organised, reliable study habits (Conscientiousness ${c}%)`);
+  if (es >= 55) candidateStrengths.push(`Usually stays calm under pressure (Emotional stability ${es}%)`);
+  if (interestNames) candidateStrengths.push(`Clear interest areas: ${interestNames}`);
 
   const candidateGrowthAreas: string[] = [];
-  if (sc.personality.conscientiousness < 40) {
-    candidateGrowthAreas.push(`Develop structured execution routines and kanban time-blocking to support spontaneous work rhythms (Conscientiousness: ${sc.personality.conscientiousness}%)`);
+  if (worst[1] < 50) {
+    candidateGrowthAreas.push(`Practise ${worst[0].toLowerCase()} questions every week and review each mistake (${worst[1]}% correct)`);
   }
-  if (sc.personality.emotionalStability < 40) {
-    candidateGrowthAreas.push(`Implement deliberate stress-buffering protocols and box breathing for timed exams (Emotional Stability: ${sc.personality.emotionalStability}%)`);
+  if (c < 40) {
+    candidateGrowthAreas.push(`Build a fixed daily study routine with short targets and regular check-ins (Conscientiousness: ${c}%)`);
+  }
+  if (es < 40) {
+    candidateGrowthAreas.push(`Use calming routines such as slow breathing, and take timed practice tests to make exams feel familiar (Emotional Stability: ${es}%)`);
   }
   if (sc.aptitude.verbal < 65) {
-    candidateGrowthAreas.push(`Strengthen formal academic essay drafting and verbal articulation for admissions applications (${sc.aptitude.verbal}%)`);
+    candidateGrowthAreas.push(`Read daily and practise written answers to strengthen English for exams and applications (Verbal: ${sc.aptitude.verbal}%)`);
   }
   if (candidateGrowthAreas.length < 3) {
-    candidateGrowthAreas.push(`Incorporate scheduled mock exam retrospectives to convert practice test errors into revision targets`);
+    candidateGrowthAreas.push(`Review every practice test to turn mistakes into a revision list`);
   }
 
-  const executiveSummary = isSenior
-    ? `${student.name} demonstrates a high-capacity cognitive profile highlighted by elite quantitative reasoning (${sc.aptitude.numerical}%) and spatial visualization (${sc.aptitude.spatial}%). This orientation forms an exceptional foundation for advanced undergraduate programs in ${sc.careerFitment?.[0]?.name || 'Engineering & Applied Sciences'}. While analytical aptitude is robust (${sc.aptitude.overall}%), developing structured study habits (${sc.personality.conscientiousness}%) and stress-buffering routines (${sc.personality.emotionalStability}%) will ensure peak performance in competitive entrance examinations and pre-university coursework.`
-    : `${student.name} demonstrates a well-rounded psychometric profile with notable strengths in analytical reasoning (${sc.aptitude.reasoning}%) and cognitive aptitude (${sc.aptitude.overall}%). The combination of logical problem-solving with ${topVarkLabel.toLowerCase()} learning preferences positions ${firstName} favorably for rigorous secondary and pre-university academic pathways aligned with ${sc.careerFitment?.[0]?.name || 'Science & Technology'}.`;
-
+  const priority = c < 40 ? 'Building a steady study routine is the main priority.'
+    : es < 40 ? 'Managing exam stress is the main priority.'
+    : `The next step is to compare the top options with ${isSenior ? 'entrance exam and university requirements' : 'school marks and subject requirements'}.`;
+  const executiveSummary = `${firstName}'s strongest aptitude area is ${best[0].toLowerCase()} (${best[1]}%) and the least strong is ${worst[0].toLowerCase()} (${worst[1]}%), with an overall aptitude score of ${sc.aptitude.overall}%. ${interestNames ? `The strongest interests are ${interestNames}, and t` : 'T'}he most-chosen learning style is ${topVarkLabel.toLowerCase()}. ${top ? `The top-ranked ${isSenior ? 'degree area' : 'option'} is ${top.name} (${top.score}% fit). ` : ''}${priority}`;
   const shortTerm = isSenior ? [
     'Conduct comprehensive syllabus gap audit for Class 12 Board exams and priority entrance tests',
     `Research top degree programs aligned with ${sc.careerFitment?.[0]?.name || 'target domain'}`,
@@ -227,20 +238,19 @@ function buildFallbackPersonalization(
     alignmentHighlights: highlights,
     strengths: candidateStrengths.slice(0, 5),
     growthAreas: candidateGrowthAreas.slice(0, 3),
-    crossDomainInsights: [
-      `${firstName}'s high spatial visualization (${sc.aptitude.spatial}%) and numerical precision (${sc.aptitude.numerical}%) create an elite combination for engineering and complex systems design.`,
-      `The balance between reflective analytical focus (Extraversion: ${sc.personality.extraversion}%) and cooperative diplomacy (Agreeableness: ${sc.personality.agreeableness}%) supports strong contribution in technical project teams.`,
-      `Primary ${topVarkLabel} learning modality accelerates complex theory encoding when paired with visual schematics and practical simulation labs.`
-    ],
+    crossDomainInsights: profileChecks(sc, top?.name || 'the top-ranked option', topVarkLabel).map((check) => check.text),
     parentGuide: {
       observations: [
-        `${firstName} demonstrates superior analytical and spatial abilities, excelling when given complex technical concepts to deconstruct.`,
-        `The profile reflects a flexible execution rhythm, which benefits from external calendaring tools and milestone-based study check-ins.`,
-        `Emotional stability at ${sc.personality.emotionalStability}% highlights the value of pre-exam relaxation routines and supportive home environments.`
+        `${firstName}'s strongest aptitude area is ${best[0].toLowerCase()} (${best[1]}%); ${worst[0].toLowerCase()} (${worst[1]}%) is the area to practise most.`,
+        c >= 55 ? `${firstName}'s answers describe an organised, reliable approach (Conscientiousness ${c}%), so light check-ins are usually enough.`
+          : c >= 30 ? `${firstName} is organised some of the time (Conscientiousness ${c}%); a shared weekly plan can help.`
+          : `${firstName} finds fixed routines harder (Conscientiousness ${c}%); short daily targets and regular check-ins will help.`,
+        es >= 55 ? `Emotional stability at ${es}% suggests ${firstName} usually stays calm under pressure; keep routines steady in exam weeks.`
+          : `Emotional stability at ${es}% suggests exam stress can build up; calm routines and a supportive home make a real difference.`
       ],
       homeStrategies: [
         'Create a dedicated, low-distraction study space with structured focus blocks',
-        `Support ${topVarkLabel.toLowerCase()}-aligned study resources such as peer recitation and discussion`,
+        `Support ${topVarkLabel.toLowerCase()} study methods such as ${varkMethods}`,
         'Encourage 7.5+ hours of consistent sleep during intensive exam preparation weeks',
         'Maintain open discussions on university options aligned with intrinsic strengths',
         'Conduct monthly alignment check-ins to review academic goals and stress levels'
@@ -253,18 +263,18 @@ function buildFallbackPersonalization(
     },
     teacherGuide: {
       classroomAdaptations: [
-        `Leverage ${firstName}'s high spatial visualization with diagrammatic problem-solving tasks`,
+        `Use ${best[0].toLowerCase()}-based tasks to build confidence, and give extra practice in ${worst[0].toLowerCase()}`,
         'Provide structured time rubrics for assignments to support milestone execution',
-        `Incorporate ${topVarkLabel.toLowerCase()} instructional formats such as verbal problem walk-throughs`
+        `Include ${topVarkLabel.toLowerCase()} formats such as ${varkMethods}`
       ],
       learningSupport: [
         'Implement timed mock quizzes to build pacing endurance under exam conditions',
         'Pair with focused study peers for collaborative problem decomposition',
-        'Provide advanced supplementary problems in quantitative and physical domains',
+        `Provide extension problems in ${best[0].toLowerCase()} to keep ${firstName} stretched`,
         'Offer clear feedback on written technical documentation and step-by-step proofs'
       ],
       assessmentTips: [
-        `${firstName} excels in quantitative and diagrammatic assessment sections`,
+        `${firstName} scored highest in ${best[0].toLowerCase()} questions (${best[1]}%) and lowest in ${worst[0].toLowerCase()} (${worst[1]}%)`,
         'Incorporate formative checkpoint milestones to maintain steady progress on long projects',
         'Provide low-stakes timed simulations to reduce evaluative anxiety before major exams'
       ]

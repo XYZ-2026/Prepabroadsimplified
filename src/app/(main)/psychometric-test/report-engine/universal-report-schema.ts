@@ -14,10 +14,10 @@ export type ReportVariant = 'junior' | 'grade10' | 'senior';
 
 export const REPORT_ORGANIZATION_IDENTITY = {
   organizationName: 'CLARVO',
-  divisionName: 'Psychometric Research & Academic Assessment Division',
-  secondaryDivisionName: 'Academic & Career Assessment Division',
-  institutionalGovernance: 'Institutional Psychometric Governance',
-  curriculumAlignment: 'Curriculum & Career Alignment Division',
+  divisionName: 'Simplified Edu Ventures',
+  secondaryDivisionName: 'Counselling Team',
+  institutionalGovernance: 'Prepared from the student\'s answers',
+  curriculumAlignment: 'clarvo.in',
 } as const;
 
 export interface ReportVariantConfig {
@@ -30,7 +30,7 @@ export interface ReportVariantConfig {
   shortStageLabel: string;            // e.g. "Class 7–9", "Class 10", "Class 12"
   reportTitle: string;                // e.g. "Junior Executive Psychometric & Exploratory Dossier"
   subTitle: string;                   // e.g. "Middle School Cognitive & Exploratory Diagnostic Report"
-  normGroup: string;                  // e.g. "n > 50,000 Middle School Norms"
+  normGroup: string;                  // what the scores are compared against
   purposeDescription: string;         // Descriptive statement of purpose on page 02
   orientationHeading: string;         // Welcome title on page 06
   orientationDescription: string;     // Welcome text on page 06
@@ -98,12 +98,12 @@ export function getVariantConfig(variant: ReportVariant): ReportVariantConfig {
         shortStageLabel: 'Class 7–9',
         reportTitle: 'JUNIOR EXECUTIVE PSYCHOMETRIC & EXPLORATORY DOSSIER',
         subTitle: 'Middle School Cognitive & Exploratory Diagnostic Report',
-        normGroup: 'n > 50,000 Middle School Norms',
+        normGroup: 'Scores from the student\'s own answers (no norm group)',
         purposeDescription: 'The purpose of this Report is to provide an evidence-based psychometric evaluation designed to discover natural cognitive strengths, exploratory learning vectors, and foundational interest clusters for students in Classes 7–9. The assessment measures behavioral traits, cognitive aptitudes, learning modalities, emotional intelligence indicators, and exploratory interests across 30 diagnostic modules.',
         orientationHeading: 'Welcome to Your Junior Diagnostic & Exploratory Journey',
         orientationDescription: 'Welcome to your official Junior Executive Psychometric & Exploratory Report. Middle school (Classes 7 to 9) is the most critical developmental phase for discovering genuine intellectual curiosity and learning strengths. Rather than prematurely locking into a rigid career path, this report identifies your natural aptitudes and learning patterns, empowering you and your family to explore subjects, hobbies, and foundational skills with clarity and confidence.',
         assessmentDescription: 'The Junior Executive Psychometric Assessment is an advanced multi-layered diagnostic system calibrated specifically for middle school learners. Rather than relying on simple quiz questions, our framework measures candidate traits across 4 core diagnostic assessment phases comprising 30 comprehensive modules.',
-        methodologyDescription: 'Our assessment items are calibrated using Item Response Theory (IRT) and standardized against a normative benchmark sample of over 50,000 middle school students across diverse curriculum boards (CBSE, ICSE, IB, Cambridge). Candidate scores are normalized into standard percentile ranks relative to Class 7–9 peers using Gaussian distribution bell-curve modeling.',
+        methodologyDescription: 'Every score is calculated directly from the student\'s own answers. Aptitude scores are the percentage of questions answered correctly. Personality, interest, learning-style and values scores describe the student\'s own pattern of answers. They are not percentiles: the scores have not been compared with a large group of other students, so they describe this student\'s profile rather than rank it against peers.',
         pathwayTerminology: {
           sectionTitle: 'Recommended Exploratory Directions & Academic Vectors',
           primaryLabel: 'Primary Exploratory Vector',
@@ -144,12 +144,12 @@ export function getVariantConfig(variant: ReportVariant): ReportVariantConfig {
         shortStageLabel: 'Class 12',
         reportTitle: 'CLASS 12 EXECUTIVE PSYCHOMETRIC & CAREER DOSSIER',
         subTitle: 'Senior Secondary & Higher Education Diagnostic Report',
-        normGroup: 'n > 50,000 Senior Secondary Norms',
+        normGroup: 'Scores from the student\'s own answers (no norm group)',
         purposeDescription: 'The purpose of this Report is to provide an evidence-based psychometric evaluation designed to support undergraduate degree selection, university specialization, and higher education transitions for Class 12 students. The assessment measures behavioral traits, cognitive aptitudes, learning modalities, professional readiness indicators, and career cluster alignment across 30 diagnostic modules.',
         orientationHeading: 'Welcome to Your Class 12 Pre-University Diagnostic Journey',
         orientationDescription: 'Welcome to your official Class 12 Executive Psychometric & Career Diagnostic Report. Standing at the culmination of secondary schooling is one of the most critical inflection points in your academic journey. You are preparing to transition into undergraduate university education, specialized degree coursework, and targeted professional domains. This dossier synthesizes your cognitive abilities, behavioral drivers, and career fitment into actionable university and degree roadmaps.',
         assessmentDescription: 'The Class 12 Executive Psychometric Assessment is an advanced multi-layered diagnostic system specifically engineered for pre-university candidates. Rather than relying on simple quiz questions, our framework measures candidate traits across 4 core diagnostic assessment phases comprising 30 comprehensive modules.',
-        methodologyDescription: 'Our assessment items are calibrated using Item Response Theory (IRT) and standardized against a normative benchmark sample of over 50,000 Class 12 students across diverse curriculum boards (CBSE, ISC, IB Diploma, Cambridge A-Levels). Candidate scores are normalized into standard percentile ranks relative to Class 12 peers using Gaussian distribution bell-curve modeling.',
+        methodologyDescription: 'Every score is calculated directly from the student\'s own answers. Aptitude scores are the percentage of questions answered correctly. Personality, interest, learning-style and values scores describe the student\'s own pattern of answers. They are not percentiles: the scores have not been compared with a large group of other students, so they describe this student\'s profile rather than rank it against peers.',
         pathwayTerminology: {
           sectionTitle: 'Recommended Degree Pathways & Career Specializations',
           primaryLabel: 'Primary Degree & Career Pathway',
@@ -191,12 +191,12 @@ export function getVariantConfig(variant: ReportVariant): ReportVariantConfig {
         shortStageLabel: 'Class 10',
         reportTitle: 'CLASS 10 EXECUTIVE PSYCHOMETRIC REPORT',
         subTitle: 'Secondary Education Benchmark | Class 10',
-        normGroup: 'n > 50,000 Class 10 Norms',
+        normGroup: 'Scores from the student\'s own answers (no norm group)',
         purposeDescription: 'The purpose of this Report is to provide an evidence-based psychometric evaluation designed to support academic stream selection decisions for Class 10 students transitioning into Class 11 subject electives. The assessment measures behavioral traits, cognitive aptitudes, learning modalities, emotional intelligence indicators, and career interest alignment across 30 diagnostic modules.',
         orientationHeading: 'Welcome to Your Class 10 Diagnostic Journey',
         orientationDescription: 'Welcome to your official Class 10 Executive Psychometric & Stream Diagnostic Report. Standing at the threshold of Class 10 is one of the most exciting and significant milestones in your educational career. For the first time, you are preparing to transition from general secondary education into specialized academic streams—whether that be Physical Sciences (PCM), Biological Sciences (PCB), Business & Finance (Commerce), Humanities & Social Sciences, or Creative Arts & Design.',
         assessmentDescription: 'The Class 10 Executive Psychometric Assessment is an advanced multi-layered diagnostic system specifically designed for secondary school students. Rather than relying on simple quiz questions, our framework measures candidate traits across 4 core diagnostic assessment phases comprising 30 comprehensive modules:',
-        methodologyDescription: 'Our assessment items are calibrated using Item Response Theory (IRT) and standardized against a normative benchmark sample of over 50,000 Class 10 students across diverse curriculum boards (CBSE, ICSE, IB, Cambridge). Candidate scores are normalized into standard percentile ranks relative to Class 10 peers using Gaussian distribution bell-curve modeling:',
+        methodologyDescription: 'Every score is calculated directly from the student\'s own answers. Aptitude scores are the percentage of questions answered correctly. Personality, interest, learning-style and values scores describe the student\'s own pattern of answers. They are not percentiles: the scores have not been compared with a large group of other students, so they describe this student\'s profile rather than rank it against peers.',
         pathwayTerminology: {
           sectionTitle: 'Recommended Career & Academic Pathways',
           primaryLabel: 'Primary Recommended Stream',

@@ -20,6 +20,7 @@ import { getVariantConfig } from './report-engine/universal-report-schema';
 import { resolveReportVariant } from './report-engine/adapters';
 import { validateAndDeduplicateRoadmaps } from './report-engine/unified-roadmap-engine';
 import { LOGO_BASE64 } from '@/lib/logo-base64';
+import { profileChecks, evidenceSignals, statusBadge, checksSummary } from './class10_report_modules';
 
 export const totalExecutiveSummaryPages = 15;
 
@@ -55,13 +56,13 @@ export function buildClass10ExecutiveSummaryHTMLReport(
 
   const careerFitmentList = scores.careerFitment || [];
   const primaryCareerName = careerFitmentList[0]?.name || (variant === 'senior' ? 'Computer Science & AI Engineering' : variant === 'junior' ? 'Foundational STEM & Analytics' : 'STEM & Engineering Pathway');
-  const topFitScore = careerFitmentList[0]?.score || 95;
+  const topFitScore = careerFitmentList[0]?.score ?? 0;
 
   const secondaryCareerName = careerFitmentList[1]?.name || 'Commerce, Business & Management';
-  const secondaryFitScore = careerFitmentList[1]?.score || 88;
+  const secondaryFitScore = careerFitmentList[1]?.score ?? 0;
 
   const alternativeCareerName = careerFitmentList[2]?.name || 'Science — Medical & Life Sciences (PCB)';
-  const alternativeFitScore = careerFitmentList[2]?.score || 82;
+  const alternativeFitScore = careerFitmentList[2]?.score ?? 0;
 
   const primaryRoadmap = universalData?.roadmaps?.primary || getPathwayRoadmapData(primaryCareerName, 'PRIMARY TARGET PATHWAY (RECOMMENDED #1)', student, scores, comparisonData);
   const secondaryRoadmap = universalData?.roadmaps?.secondary || getPathwayRoadmapData(secondaryCareerName, 'SECONDARY TARGET PATHWAY (RECOMMENDED #2)', student, scores, comparisonData);
@@ -71,23 +72,24 @@ export function buildClass10ExecutiveSummaryHTMLReport(
   const academicTimeline = universalData?.academicRoadmap || getAcademicProfileRoadmapData(student, scores);
   const studentActionPlan = universalData?.actionPlan || getStudentActionPlanData(student, scores);
 
-  const overallApt = scores.aptitude?.overall || 78;
-  const verbSc = scores.aptitude?.verbal || 75;
-  const numSc = scores.aptitude?.numerical || 78;
-  const reasSc = scores.aptitude?.reasoning || 80;
-  const spatSc = scores.aptitude?.spatial || 74;
+  const overallApt = scores.aptitude?.overall ?? 0;
+  const verbSc = scores.aptitude?.verbal ?? 0;
+  const numSc = scores.aptitude?.numerical ?? 0;
+  const reasSc = scores.aptitude?.reasoning ?? 0;
+  const spatSc = scores.aptitude?.spatial ?? 0;
 
-  const cSc = scores.personality?.conscientiousness || 76;
-  const oSc = scores.personality?.openness || 75;
-  const eSc = scores.personality?.extraversion || 68;
-  const aSc = scores.personality?.agreeableness || 74;
-  const esSc = scores.personality?.emotionalStability || 70;
+  const cSc = scores.personality?.conscientiousness ?? 0;
+  const oSc = scores.personality?.openness ?? 0;
+  const eSc = scores.personality?.extraversion ?? 0;
+  const aSc = scores.personality?.agreeableness ?? 0;
+  const esSc = scores.personality?.emotionalStability ?? 0;
 
   const confidenceSignal = Math.round(0.45 * cSc + 0.35 * esSc + 0.20 * overallApt);
 
   const varkMap: Record<string, string> = { V: 'Visual (Spatial)', A: 'Auditory (Verbal)', R: 'Read/Write (Textual)', K: 'Kinesthetic (Tactile)' };
   const topVarkCode = scores.topVark || 'V';
   const topVarkLabel = varkMap[topVarkCode] || 'Visual (Spatial)';
+  const checks = profileChecks(scores, primaryCareerName, topVarkLabel);
 
   const topRiasecCodes = scores.topRiasec && scores.topRiasec.length > 0 ? scores.topRiasec : ['Investigative', 'Realistic', 'Artistic'];
   const topValuesList = scores.topValues || ['Autonomy', 'Mastery', 'Purpose'];
@@ -111,7 +113,7 @@ export function buildClass10ExecutiveSummaryHTMLReport(
   const roadmapShort = [
     `Finalize Class 11 subject combination based on psychometric evidence.`,
     `Complete 90-day targeted skill exploration in top pathway domains.`,
-    `Schedule 1-on-1 certified career counsellor alignment session.`
+    `Schedule a one-to-one session with a Clarvo counsellor.`
   ];
 
   return `<!DOCTYPE html>
@@ -323,7 +325,7 @@ export function buildClass10ExecutiveSummaryHTMLReport(
                         <div class="bg-obsidian/70 p-4 rounded-xl border border-gold/40 space-y-1 backdrop-blur-sm">
                             <span class="text-[10px] font-bold text-gold uppercase tracking-wider block">Cognitive Aptitude Index</span>
                             <strong class="text-white text-sm font-extrabold block">${overallApt}% Overall Score</strong>
-                            <span class="text-[10px] text-gold-light font-semibold block">Fluid Reasoning ${reasSc}%</span>
+                            <span class="text-[10px] text-gold-light font-semibold block">Reasoning ${reasSc}%</span>
                         </div>
                         <div class="bg-obsidian/70 p-4 rounded-xl border border-gold/40 space-y-1 backdrop-blur-sm">
                             <span class="text-[10px] font-bold text-gold uppercase tracking-wider block">Family Alignment</span>
@@ -366,7 +368,7 @@ export function buildClass10ExecutiveSummaryHTMLReport(
                             <h3 class="font-bold text-sm text-maroon flex items-center gap-2">
                                 <i class="fa-solid fa-brain text-gold"></i> Cognitive Aptitude Architecture (${overallApt}% Overall Index)
                             </h3>
-                            <span class="text-[10px] font-mono text-slate-500 font-bold">Standardized Diagnostic Scores</span>
+                            <span class="text-[10px] font-mono text-slate-500 font-bold">Scores From Your Answers</span>
                         </div>
                         <div class="grid grid-cols-4 gap-3 text-center">
                             <div class="bg-white p-3 rounded-xl border border-slate-200 shadow-sm">
@@ -375,7 +377,7 @@ export function buildClass10ExecutiveSummaryHTMLReport(
                                 <span class="text-[9px] text-slate-500">Quantitative</span>
                             </div>
                             <div class="bg-white p-3 rounded-xl border border-slate-200 shadow-sm">
-                                <span class="text-[9px] font-bold text-slate-500 uppercase block">Fluid Reasoning</span>
+                                <span class="text-[9px] font-bold text-slate-500 uppercase block">Reasoning</span>
                                 <span class="text-xl font-extrabold text-maroon font-mono block mt-1">${reasSc}%</span>
                                 <span class="text-[9px] text-slate-500">Pattern Logic</span>
                             </div>
@@ -481,11 +483,7 @@ export function buildClass10ExecutiveSummaryHTMLReport(
                         <div class="bg-cream p-4 rounded-xl border border-slate-200 space-y-2">
                             <span class="font-bold text-maroon text-xs block uppercase tracking-wider"><i class="fa-solid fa-star text-gold mr-1.5"></i>Core Profile Strengths</span>
                             <ul class="space-y-2 text-xs text-slate-700">
-                                ${(personalization.strengths || [
-                                    `High Fluid Intelligence (${reasSc}%) enabling rapid pattern recognition.`,
-                                    `Disciplined Conscientiousness (${cSc}%) providing steady goal execution.`,
-                                    `Visual dual-coding mastery accelerating theory retention.`
-                                ]).map(s => `<li class="flex items-start gap-1.5"><i class="fa-solid fa-circle-check text-emerald-600 mt-0.5 text-[10px]"></i><span>${s}</span></li>`).join('')}
+                                ${(personalization.strengths || evidenceSignals(scores, topVarkLabel)).map(s => `<li class="flex items-start gap-1.5"><i class="fa-solid fa-circle-check text-emerald-600 mt-0.5 text-[10px]"></i><span>${s}</span></li>`).join('')}
                             </ul>
                         </div>
 
@@ -816,7 +814,7 @@ export function buildClass10ExecutiveSummaryHTMLReport(
                             </div>
                             <div class="bg-white/10 p-2 rounded border border-gold/30 space-y-1">
                                 <span class="font-extrabold text-gold block uppercase text-[9px]">Month 3: Decide</span>
-                                <p class="text-slate-200 text-[9.5px] leading-tight">Schedule certified counsellor session, review financial readiness, and lock Class 11 subjects with total clarity.</p>
+                                <p class="text-slate-200 text-[9.5px] leading-tight">Schedule a Clarvo counsellor session, review financial readiness, and lock Class 11 subjects with total clarity.</p>
                             </div>
                         </div>
                     </div>
@@ -918,7 +916,7 @@ export function buildClass10ExecutiveSummaryHTMLReport(
                         <div>
                             <span class="text-[9px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 uppercase block mb-1">Primary Target</span>
                             <h4 class="font-bold text-xs text-maroon">${primaryCareerName}</h4>
-                            <p class="text-[10px] text-slate-600 leading-snug mt-1">High interest fitment (${topFitScore}%) paired with strong execution confidence (${confidenceSignal}%). Candidate demonstrates peak readiness for advanced stream work.</p>
+                            <p class="text-[10px] text-slate-600 leading-snug mt-1">Fit score ${topFitScore}%, readiness index ${confidenceSignal}%. ${confidenceSignal >= 60 ? 'Well placed to start serious work in this direction.' : 'A good direction; build study routines alongside it.'}</p>
                         </div>
                         <div class="pt-2 border-t border-slate-100 text-[9px] font-bold text-maroon flex justify-between items-center">
                             <span>Status:</span>
@@ -993,10 +991,10 @@ export function buildClass10ExecutiveSummaryHTMLReport(
                                 <i class="fa-solid fa-brain text-maroon text-[11px]"></i> Personality × Aptitude
                             </div>
                             <div class="col-span-6 text-slate-600 leading-snug">
-                                High Openness (${oSc}%) + Fluid Reasoning (${reasSc}%) indicate strong capacity for abstract problem solving and innovation-driven research pathways.
+                                ${checks[0].text}
                             </div>
                             <div class="col-span-3 text-right">
-                                <span class="px-2.5 py-0.5 rounded border text-[9px] font-extrabold bg-emerald-100 text-emerald-800 border-emerald-300">CONVERGENT</span>
+                                ${statusBadge(checks[0].status)}
                             </div>
                         </div>
 
@@ -1005,10 +1003,10 @@ export function buildClass10ExecutiveSummaryHTMLReport(
                                 <i class="fa-solid fa-compass text-maroon text-[11px]"></i> Personality × Interest
                             </div>
                             <div class="col-span-6 text-slate-600 leading-snug">
-                                Conscientiousness (${cSc}%) provides sustained execution discipline aligned with ${primaryCareerName} requirements and structured academic milestones.
+                                ${checks[1].text}
                             </div>
                             <div class="col-span-3 text-right">
-                                <span class="px-2.5 py-0.5 rounded border text-[9px] font-extrabold bg-emerald-100 text-emerald-800 border-emerald-300">SUPPORTIVE</span>
+                                ${statusBadge(checks[1].status)}
                             </div>
                         </div>
 
@@ -1017,10 +1015,10 @@ export function buildClass10ExecutiveSummaryHTMLReport(
                                 <i class="fa-solid fa-eye text-maroon text-[11px]"></i> VARK × Spatial (Learning Synergy)
                             </div>
                             <div class="col-span-6 text-slate-600 leading-snug">
-                                Primary ${topVarkLabel} preference pairs effectively with spatial reasoning (${spatSc}%) for dual-coding study workflows and diagrammatic notes.
+                                ${checks[2].text}
                             </div>
                             <div class="col-span-3 text-right">
-                                <span class="px-2.5 py-0.5 rounded border text-[9px] font-extrabold bg-emerald-100 text-emerald-800 border-emerald-300">CONVERGENT</span>
+                                ${statusBadge(checks[2].status)}
                             </div>
                         </div>
 
@@ -1038,13 +1036,13 @@ export function buildClass10ExecutiveSummaryHTMLReport(
 
                         <div class="p-3 grid grid-cols-12 gap-3 items-center">
                             <div class="col-span-3 font-bold text-slate-800 flex items-center gap-1.5">
-                                <i class="fa-solid fa-heart-pulse text-maroon text-[11px]"></i> EQ × Exam Load
+                                <i class="fa-solid fa-heart-pulse text-maroon text-[11px]"></i> Stress × Exam Load
                             </div>
                             <div class="col-span-6 text-slate-600 leading-snug">
-                                Emotional Stability (${esSc}%) buffers against anticipatory exam stress, maintaining cognitive clarity during competitive timed evaluations.
+                                ${esSc >= 50 ? `Emotional Stability (${esSc}%) should help keep exam stress manageable.` : `Emotional Stability (${esSc}%) suggests exam stress may build up; plan practice tests and calming routines early.`}
                             </div>
                             <div class="col-span-3 text-right">
-                                <span class="px-2.5 py-0.5 rounded border text-[9px] font-extrabold bg-emerald-100 text-emerald-800 border-emerald-300">SUPPORTIVE</span>
+                                <span class="px-2.5 py-0.5 rounded border text-[9px] font-extrabold ${esSc >= 50 ? 'bg-emerald-100 text-emerald-800 border-emerald-300">SUPPORTIVE' : 'bg-amber-100 text-amber-800 border-amber-300">NEEDS SUPPORT'}</span>
                             </div>
                         </div>
                     </div>
@@ -1055,7 +1053,7 @@ export function buildClass10ExecutiveSummaryHTMLReport(
                         <i class="fa-solid fa-award text-gold"></i> Executive Cross-Validation Synthesis
                     </h4>
                     <p class="text-xs text-slate-200 leading-relaxed">
-                        Diagnostic signals across personality, aptitude, and learning style strongly converge around <strong>${primaryCareerName}</strong>. The combination of high fluid reasoning (${reasSc}%) and disciplined execution (${cSc}%) provides an ideal foundation for Class 11 stream success. We recommend validating specific elective combinations during counselor alignment.
+                        ${checksSummary(checks, primaryCareerName)}
                     </p>
                 </div>
 
@@ -1209,7 +1207,7 @@ export function buildClass10ExecutiveSummaryHTMLReport(
                                 <i class="fa-solid fa-circle-check text-emerald-600"></i> Top 3 Evidence Signals (WHY)
                             </span>
                             <ul class="space-y-1 text-[10px] text-slate-700">
-                                <li class="flex items-start gap-1.5"><i class="fa-solid fa-check text-emerald-600 text-[9px] mt-0.5"></i><span>High Fluid Reasoning (${reasSc}%) provides exceptional analytical problem solving.</span></li>
+                                <li class="flex items-start gap-1.5"><i class="fa-solid fa-check text-emerald-600 text-[9px] mt-0.5"></i><span>${evidenceSignals(scores, topVarkLabel)[0]}</span></li>
                                 <li class="flex items-start gap-1.5"><i class="fa-solid fa-check text-emerald-600 text-[9px] mt-0.5"></i><span>Conscientiousness baseline (${cSc}%) ensures sustained executive focus for Class 11.</span></li>
                                 <li class="flex items-start gap-1.5"><i class="fa-solid fa-check text-emerald-600 text-[9px] mt-0.5"></i><span>Primary ${topVarkLabel} learning modality accelerates complex theory encoding.</span></li>
                             </ul>
@@ -1714,7 +1712,7 @@ export function buildClass10ExecutiveSummaryHTMLReport(
                     <div class="grid grid-cols-4 gap-2 text-left text-[9.5px]">
                         <div class="bg-white/10 p-2 rounded-lg border border-gold/30 space-y-0.5">
                             <strong class="text-gold font-bold block uppercase text-[8.5px]">1. 1-on-1 Session</strong>
-                            <p class="text-slate-200 leading-tight">Schedule stream advisory consultation with certified counsellor.</p>
+                            <p class="text-slate-200 leading-tight">Schedule a stream consultation with a Clarvo counsellor.</p>
                         </div>
                         <div class="bg-white/10 p-2 rounded-lg border border-gold/30 space-y-0.5">
                             <strong class="text-gold font-bold block uppercase text-[8.5px]">2. Family Dialogue</strong>
@@ -1733,7 +1731,7 @@ export function buildClass10ExecutiveSummaryHTMLReport(
 
                 <!-- Distinction Footer -->
                 <div class="bg-cream/90 p-2 rounded-xl border border-gold/40 text-[9.5px] text-slate-700 flex justify-between items-center shrink-0">
-                    <span><strong>Executive Edition Note:</strong> This 15-page document provides a decision-focused summary. For full 56-page diagnostic evidence &amp; 30-module sub-facet analyses, reference the Official Full Psychometric Report.</span>
+                    <span><strong>Executive Edition Note:</strong> This 15-page document provides a decision-focused summary. For the full 56-page evidence and all 30 modules, see the Official Full Psychometric Report.</span>
                 </div>
 
                 <div class="border-t border-slate-200 pt-1.5 flex justify-between items-center text-xs text-slate-500 shrink-0">

@@ -15,6 +15,8 @@
 import crypto from 'crypto';
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import type { PersonalizationData, EditorialStudent, EditorialScores } from '@/app/(main)/psychometric-test/class10_editorial_engine';
+import { NAME_TOKEN, restoreName } from './name-token';
+import { quotesOnlyGivenScores } from './score-check';
 import type { AlignmentResult } from '@/app/(main)/psychometric-test/comparison-engine';
 
 export const PROMPT_VERSION = process.env.PROMPT_VERSION || 'REPORT_NARRATIVE_PROMPT_V1';
@@ -130,7 +132,7 @@ export async function getValidatedGroqModels(groqKey: string): Promise<string[]>
 // ─── GROQ API PIPELINE ───────────────────────────────────────────────────
 
 export async function callGroqAPI(prompt: string, systemMsg?: string, isJson?: boolean): Promise<{ text: string; model: string } | null> {
-  const groqKey = process.env.GROQ_API_KEY || process.env.NEXT_PUBLIC_GROQ_API_KEY || '';
+  const groqKey = process.env.GROQ_API_KEY || '';
   if (!groqKey) return null;
 
   const groqModels = await getValidatedGroqModels(groqKey);
@@ -235,6 +237,7 @@ export async function callGeminiAPI(prompt: string): Promise<{ text: string; mod
   return null;
 }
 
+
 // ─── MAIN REPORT NARRATIVE GENERATION FUNCTION ────────────────────────────
 
 export async function generateReportNarrative(
@@ -256,7 +259,7 @@ export async function generateReportNarrative(
     throw new Error('promptBuilder and fallbackBuilder functions are required');
   }
 
-  const prompt = promptBuilder(student, scores, comparisonData);
+  const prompt = promptBuilder({ ...student, name: NAME_TOKEN }, scores, comparisonData);
 
   // 3. Try Groq Primary Pipeline
   let llmResult = await callGroqAPI(prompt);
@@ -272,7 +275,7 @@ export async function generateReportNarrative(
   // 5. Parse & Validate Structured JSON Output
   if (llmResult && llmResult.text) {
     try {
-      const parsed = cleanAndParseJSON(llmResult.text);
+      const parsed = cleanAndParseJSON(restoreName(llmResult.text, student.name || ''));
 
       if (parsed && parsed.executiveSummary && parsed.strengths && parsed.parentGuide) {
         const personalizationData: PersonalizationData = {
@@ -299,6 +302,18 @@ export async function generateReportNarrative(
             longTerm: parsed.careerRoadmap?.longTerm || [],
           },
         };
+
+        const scoreTexts: string[] = [
+          parsed.executiveSummary,
+          ...(parsed.strengths || []),
+          ...(parsed.growthAreas || []),
+          ...(parsed.crossDomainInsights || []),
+          ...(parsed.parentGuide?.observations || []),
+          ...(parsed.teacherGuide?.assessmentTips || []),
+        ];
+        if (!quotesOnlyGivenScores(prompt, scoreTexts)) {
+          throw new Error('narrative quoted a percentage that is not one of the student\'s scores');
+        }
 
         // Cache the successful result
         personalizationCache.set(inputHash, {

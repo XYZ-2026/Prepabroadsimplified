@@ -45,7 +45,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = getValidSiteUrl(process.env.NEXT_PUBLIC_APP_URL);
 
   const [blogPosts, publishedPortfolios] = await Promise.all([
-    fetchAllWixBlogs(500).catch(() => []),
+    fetchAllWixBlogs().catch(() => []),
     listPublishedPortfolios().catch(() => []),
   ]);
 

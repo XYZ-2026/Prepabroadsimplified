@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebase-admin';
-import { getUserRole } from '@/lib/auth';
+import { verifySessionCookie } from '@/lib/auth';
+import { canOpenResult } from '@/lib/report-request';
 import { getWorkflowState } from '@/lib/assessment-workflow';
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -24,11 +25,16 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       }
     }
 
-    if (!resultData) {
+    const claims = await verifySessionCookie();
+    if (!claims) {
+      return NextResponse.json({ success: false, message: 'Please log in to see this result.' }, { status: 401 });
+    }
+    // Someone else's result is reported as missing, so ids cannot be probed.
+    if (!canOpenResult(claims, resultData)) {
       return NextResponse.json({ success: false, message: 'Result not found' }, { status: 404 });
     }
 
-    const role: any = await getUserRole();
+    const role = claims.role;
     const isAdmin = role === 'admin' || role === 'counsellor';
 
     // Workflow state check
@@ -58,7 +64,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
         workflowState,
         result: minimalResult,
         isAdmin,
-        isCounsellor: role === 'counsellor',
+        isCounsellor: false,
       });
     }
 

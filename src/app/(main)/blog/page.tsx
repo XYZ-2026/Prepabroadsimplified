@@ -46,7 +46,7 @@ export const metadata: Metadata = {
 };
 
 export default async function BlogIndexPage() {
-  const posts = await fetchAllWixBlogs(100);
+  const posts = await fetchAllWixBlogs();
 
   const jsonLd = {
     "@context": "https://schema.org",

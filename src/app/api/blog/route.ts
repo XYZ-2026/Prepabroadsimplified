@@ -6,7 +6,7 @@ export const revalidate = 300;
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
-    const limit = parseInt(searchParams.get("limit") || "100", 10);
+    const limit = parseInt(searchParams.get("limit") || "1000", 10);
     const blogs = await fetchAllWixBlogs(limit);
 
     // Return post metadata without large html_content payload for fast list transfers

@@ -14,7 +14,6 @@
 
 import { createReportJob, getReportJob, getReportJobBuffer } from '../src/lib/report-job-service';
 import { runReportGenerationJob } from '../src/lib/report-generator-runner';
-import type { EditorialStudent, EditorialScores } from '../src/app/(main)/psychometric-test/class10_editorial_engine';
 
 async function testReportJobProgression(reportType: 'full' | 'executive'): Promise<{
   success: boolean;
@@ -25,59 +24,10 @@ async function testReportJobProgression(reportType: 'full' | 'executive'): Promi
   console.log(`TESTING REAL PROGRESSION: ${reportType.toUpperCase()} REPORT EDITION`);
   console.log(`${'='.repeat(90)}`);
 
-  const mockStudent: EditorialStudent = {
-    name: 'Aarav Sharma',
-    grade: 'Class 10',
-    age: '15',
-    school: 'Delhi Public School',
-    city: 'New Delhi',
-    stream: 'Science (PCM)',
-    mathStatus: 'Standard Mathematics',
-    subjects: 'Physics, Chemistry, Mathematics, Computer Science',
-    board: 'CBSE',
-    academicYear: '2025-2026',
-    graduationYear: '2027',
-    email: 'aarav.sharma@clarvo.internal',
-    date: 'November 2, 2026',
-    reportId: `CL-TEST-${reportType.toUpperCase()}-101`,
-    parentName: 'Ramesh Sharma',
-  };
-
-  const mockScores: EditorialScores = {
-    aptitude: { verbal: 82, numerical: 94, reasoning: 90, spatial: 86, overall: 88 },
-    personality: { openness: 78, conscientiousness: 75, extraversion: 68, agreeableness: 72, emotionalStability: 74 },
-    topRiasec: ['Investigative', 'Realistic', 'Enterprising'],
-    riasec: { I: 94, R: 88, E: 76, C: 70, A: 65, S: 60 },
-    topVark: 'V',
-    vark: { V: 35, A: 25, R: 25, K: 15 },
-    topValues: ['Autonomy', 'Mastery', 'Purpose'],
-    careerFitment: [
-      { name: 'Science Stream – Engineering, Technology & Physical Sciences (PCM)', score: 95 },
-      { name: 'Commerce, Applied Economics & Strategic Management Stream', score: 85 },
-      { name: 'Science Stream – Medical, Healthcare & Life Sciences (PCB)', score: 78 },
-      { name: 'Humanities, Legal Studies, Design & Social Sciences Stream', score: 72 },
-    ],
-  };
-
-  // 1. Create Job Record
-  const job = createReportJob({
-    reportType,
-    resultId: mockStudent.reportId,
-    studentName: mockStudent.name,
-  });
-
+  // 1. Create the job and 2. run it on the fixed sample data (no login, no AI call)
+  const job = createReportJob({ reportType });
   console.log(`Created Job ID: ${job.id} (Initial Percent: ${job.percent}%, Status: ${job.status})`);
-
-  // 2. Launch Generator Runner in background
-  const runPromise = runReportGenerationJob({
-    jobId: job.id,
-    resultId: mockStudent.reportId,
-    student: mockStudent,
-    scores: mockScores,
-    reportType,
-    variant: 'grade10',
-    isSample: true,
-  });
+  const runPromise = runReportGenerationJob(job.id, { isSample: true, variant: 'grade10', executive: reportType === 'executive' });
 
   // 3. Poll and Log Real Telemetry Values Over Time
   const history: Array<{ timeMs: number; percent: number; stage: string; stageDetail: string; status: string }> = [];

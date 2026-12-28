@@ -100,7 +100,8 @@ function mapWixItemToBlogPost(data: Record<string, any>): BlogPost {
  * Fetch all published blogs from Wix CMS collection AIGeneratedBlogs.
  * Cached with Next.js ISR (revalidate: 300) and memoized per-request with React cache().
  */
-export const fetchAllWixBlogs = cache(async (limit = 100): Promise<BlogPost[]> => {
+// 1,000 is the most one Wix Data query returns; a lower cap silently hid posts past it.
+export const fetchAllWixBlogs = cache(async (limit = 1000): Promise<BlogPost[]> => {
   const apiKey = process.env.WIX_API_KEY;
   if (!apiKey) {
     console.warn("[WixCMS] WIX_API_KEY is not defined in environment variables.");
@@ -177,7 +178,7 @@ export const fetchWixBlogBySlug = cache(async (slug: string): Promise<BlogPost |
     }
 
     // Fallback: If exact filter didn't match, query list and find by slug
-    const allBlogs = await fetchAllWixBlogs(100);
+    const allBlogs = await fetchAllWixBlogs();
     const matched = allBlogs.find((b) => b.slug.toLowerCase() === slug.toLowerCase());
     return matched || null;
   } catch (err) {
@@ -192,7 +193,7 @@ export const fetchWixBlogBySlug = cache(async (slug: string): Promise<BlogPost |
 export const fetchRelatedWixBlogs = cache(
   async (currentSlug: string, limit = 4): Promise<BlogPost[]> => {
     try {
-      const allBlogs = await fetchAllWixBlogs(100);
+      const allBlogs = await fetchAllWixBlogs();
       const current = allBlogs.find((b) => b.slug === currentSlug);
       const candidates = allBlogs.filter((b) => b.slug !== currentSlug);
 

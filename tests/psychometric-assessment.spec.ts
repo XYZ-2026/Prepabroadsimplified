@@ -16,8 +16,8 @@ test.describe('CLARVO Psychometric Assessment Landing Page', () => {
       await page.setViewportSize({ width: vp.width, height: vp.height });
       await page.goto('/psychometric-assessment', { waitUntil: 'domcontentloaded' });
 
-      // 1. Page title
-      await expect(page).toHaveTitle(/CLARVO Psychometric Assessment/i);
+      // 1. Page title (search wording set in the SEO update)
+      await expect(page).toHaveTitle(/Psychometric Test for Students.*CLARVO/i);
 
       // 2. No horizontal overflow
       const hasHorizontalScroll = await page.evaluate(() => {
@@ -25,22 +25,15 @@ test.describe('CLARVO Psychometric Assessment Landing Page', () => {
       });
       expect(hasHorizontalScroll).toBe(false);
 
-      // 3. Hero elements
+      // 3. Hero headline
       const headline = page.locator('h1');
       await expect(headline).toBeVisible();
-      await expect(headline).toContainText('Understand the student');
+      await expect(headline).toContainText('Know how your child');
 
-      // 4. Sample reports section
-      const sampleSection = page.locator('#sample-reports');
-      await expect(sampleSection).toBeVisible();
-
-      // 5. 3 Grade Cards
-      const grade79Card = page.locator('text=Grades 7–9');
-      const grade10Card = page.locator('text=Grade 10');
-      const grade1112Card = page.locator('text=Grades 11–12');
-      await expect(grade79Card.first()).toBeVisible();
-      await expect(grade10Card.first()).toBeVisible();
-      await expect(grade1112Card.first()).toBeVisible();
+      // 4. Sample reports section with one tab per grade group
+      await expect(page.locator('#sample-reports')).toBeVisible();
+      const gradeTabs = page.getByRole('tablist', { name: 'Choose a grade' }).getByRole('tab');
+      await expect(gradeTabs).toHaveText(['Grades 7–9', 'Grade 10', 'Grades 11–12']);
     });
   }
 
@@ -63,35 +56,36 @@ test.describe('CLARVO Psychometric Assessment Landing Page', () => {
     }
   });
 
-  test('interactive phase scrubber switches phase details on click', async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 800 });
+  test('sample report tabs switch the grade shown', async ({ page }) => {
     await page.goto('/psychometric-assessment', { waitUntil: 'domcontentloaded' });
+    const tabs = page.getByRole('tablist', { name: 'Choose a grade' }).getByRole('tab');
+    await expect(tabs.nth(1)).toHaveAttribute('aria-selected', 'true'); // Grade 10 first
+    await tabs.nth(2).click();
+    await expect(tabs.nth(2)).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('img', { name: 'Cover of the Grades 11–12 sample report' })).toBeVisible();
+  });
 
-    // Initial phase is Phase 01: Personality Architecture
-    await expect(page.locator('text=Personality Architecture').first()).toBeVisible();
-
-    // Click Phase 02 pill or button
-    const p2Button = page.locator('button:has-text("P2")').first();
-    await p2Button.click();
-    await expect(page.locator('text=Cognitive Processing & Problem-Solving').first()).toBeVisible();
-
-    // Click Phase 04 pill or button
-    const p4Button = page.locator('button:has-text("P4")').first();
-    await p4Button.click();
-    await expect(page.locator('text=Leadership, EQ & Career Domain Fitment').first()).toBeVisible();
+  test('phase dots move the phase carousel', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/psychometric-assessment', { waitUntil: 'domcontentloaded' });
+    const status = page.getByText(/^Phase \d of 4$/);
+    await status.scrollIntoViewIfNeeded();
+    await expect(status).toHaveText('Phase 1 of 4');
+    await page.getByRole('tab', { name: /^Phase 2:/ }).click();
+    await expect(status).toHaveText('Phase 2 of 4');
   });
 
   test('FAQ accordion expands and collapses', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/psychometric-assessment', { waitUntil: 'domcontentloaded' });
 
-    const firstFaqButton = page.locator('#faq button').first();
-    await expect(firstFaqButton).toBeVisible();
-
-    // Click second FAQ
-    const secondFaqButton = page.locator('#faq button').nth(1);
-    await secondFaqButton.click();
-    await expect(page.locator('text=No preparation, coaching, or revision is required')).toBeVisible();
+    const question = page.locator('#faq').getByRole('button', { name: 'How should my child prepare?' });
+    const answer = page.getByText('No preparation is needed.');
+    await expect(answer).toHaveCount(0);
+    await question.click();
+    await expect(question).toHaveAttribute('aria-expanded', 'true');
+    await expect(answer).toBeVisible();
+    await question.click();
+    await expect(answer).toHaveCount(0);
   });
 });
-

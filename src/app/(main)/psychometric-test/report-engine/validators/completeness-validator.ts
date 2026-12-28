@@ -58,7 +58,8 @@ export function validateReportCompleteness(
 
   // 3. Modules 01–30 (Pages 12–41)
   // Check that the data contains all necessary metrics for the 30 modules
-  if (!sc.personality?.emotionalStability || !sc.personality?.agreeableness) {
+  // A score of 0 is a real result, so only a missing value counts as incomplete.
+  if (sc?.personality?.emotionalStability == null || sc?.personality?.agreeableness == null) {
     errors.push('Pages 12-21 (Phase I): Incomplete Big Five emotional stability or agreeableness');
   }
 
@@ -133,8 +134,8 @@ export function validateReportCompleteness(
   }
 
   // 8. Academic & Profile Roadmap (Page 54)
-  if (!data.academicRoadmap || data.academicRoadmap.length < 5) {
-    errors.push('Page 54: Academic & Profile Roadmap requires 5 developmental stages (Stage 1 to 5)');
+  if (!data.academicRoadmap || data.academicRoadmap.length < 4) {
+    errors.push('Page 54: Academic & Profile Roadmap requires 4 developmental phases (Phase 1 to 4)');
   } else {
     data.academicRoadmap.forEach((stage, idx) => {
       if (!stage.academicGoal || !stage.profileGoal || !stage.milestone) {

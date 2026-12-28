@@ -7,11 +7,14 @@ import {
   resolveAssessmentVariant, 
   formatGradeLabel 
 } from '@/lib/psychometric-access-policy';
+import { bankFor, computeScores, validateAnswers } from '@/app/(main)/psychometric-test/scoring';
+
+const FORM_OF_VARIANT: Record<string, string> = { JUNIOR_7_9: 'junior', CLASS_10: 'grade10', SENIOR_12: 'senior' };
 
 export async function POST(request: Request) {
   try {
     const data = await request.json();
-    const { student, scores, narrative, assessmentType, questions, answers } = data;
+    const { student, narrative, assessmentType, answers: rawAnswers } = data;
 
     // Check if the user is logged in
     const claims = await verifySessionCookie();
@@ -74,6 +77,18 @@ export async function POST(request: Request) {
     const canonicalGradeAtAttempt = access.grade || normalizeGrade(student?.grade) || '10';
     const canonicalVariant = resolveAssessmentVariant(assessmentType) || 'CLASS_10';
 
+    // Scores are recomputed here from the raw answers: the browser's own numbers are never stored.
+    const form = FORM_OF_VARIANT[canonicalVariant] || 'grade10';
+    const questions = bankFor(form, student?.stream);
+    const answers = validateAnswers(rawAnswers, questions);
+    if (!answers) {
+      return NextResponse.json({
+        success: false,
+        error: 'Your answers could not be saved because some questions are unanswered. Please go back and answer every question.',
+      }, { status: 400 });
+    }
+    const scores = computeScores(answers, questions, student?.stream, form);
+
     let testName = 'Psychometric Assessment';
     if (canonicalVariant === 'JUNIOR_7_9') testName = 'Junior Psychometric Test';
     else if (canonicalVariant === 'CLASS_10') testName = 'Grade 10 Psychometric Test';
@@ -95,8 +110,8 @@ export async function POST(request: Request) {
       },
       scores,
       narrative,
-      questions: questions || null,
-      answers: answers || null,
+      questions,
+      answers,
       userId: claims.uid,
       createdAt: new Date().toISOString(),
     };
@@ -126,12 +141,6 @@ export async function POST(request: Request) {
     // Pre-generate reportSnapshot ONCE on submit using academicGradeAtAttempt
     try {
       const { getOrGenerateReportSnapshot } = await import('@/lib/report-snapshot-service');
-      const overallApt = Math.round(
-        ((scores?.aptitude?.numerical || 75) +
-         (scores?.aptitude?.reasoning || 80) +
-         (scores?.aptitude?.verbal || 75) +
-         (scores?.aptitude?.spatial || 74)) / 4
-      );
       await getOrGenerateReportSnapshot({
         resultId: docId,
         student: {
@@ -145,33 +154,7 @@ export async function POST(request: Request) {
           date: new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }),
           reportId: `CL-${canonicalGradeAtAttempt}-${docId.substring(0, 6).toUpperCase()}`,
         },
-        scores: {
-          aptitude: {
-            verbal: scores?.aptitude?.verbal || 75,
-            numerical: scores?.aptitude?.numerical || 78,
-            reasoning: scores?.aptitude?.reasoning || 80,
-            spatial: scores?.aptitude?.spatial || 74,
-            overall: scores?.aptitude?.overall || overallApt,
-          },
-          personality: {
-            openness: scores?.personality?.openness || 75,
-            conscientiousness: scores?.personality?.conscientiousness || 76,
-            extraversion: scores?.personality?.extraversion || 68,
-            agreeableness: scores?.personality?.agreeableness || 74,
-            emotionalStability: scores?.personality?.emotionalStability || 70,
-          },
-          topRiasec: scores?.topRiasec || ['Investigative', 'Realistic', 'Artistic'],
-          riasec: scores?.riasec || {},
-          topVark: scores?.topVark || 'V',
-          vark: scores?.vark || {},
-          topValues: scores?.topValues || ['Autonomy', 'Mastery', 'Purpose'],
-          careerFitment: scores?.careerFitment || [
-            { name: 'STEM & Engineering Pathway', score: 95 },
-            { name: 'Data Science & Analytical Computing', score: 92 },
-            { name: 'Architecture & Design Systems', score: 88 },
-            { name: 'Business Analytics & Commerce', score: 84 },
-          ],
-        },
+        scores,
       });
     } catch (rsErr) {
       console.warn('[Submit Route] Initial reportSnapshot generation warning:', rsErr);

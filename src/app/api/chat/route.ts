@@ -1,12 +1,36 @@
 import { NextResponse } from 'next/server';
 import { GoogleGenerativeAI } from '@google/generative-ai';
+import { verifySessionCookie } from '@/lib/auth';
+import { rateLimit, isSameOrigin } from '@/lib/rate-limit';
+
+// Generous for one report (a few calls) but stops anyone using our AI keys as a free service.
+const MAX_CALLS_PER_HOUR = 30;
+const MAX_BODY_CHARS = 40_000;
 
 export async function POST(req: Request) {
   try {
-    const data = await req.json();
+    if (!isSameOrigin(req)) {
+      return NextResponse.json({ detail: 'Forbidden.' }, { status: 403 });
+    }
+    const claims = await verifySessionCookie();
+    if (!claims) {
+      return NextResponse.json({ detail: 'Please sign in to generate your report.' }, { status: 401 });
+    }
+    const limit = rateLimit(`chat:${claims.uid}`, MAX_CALLS_PER_HOUR, 60 * 60 * 1000);
+    if (!limit.ok) {
+      return NextResponse.json(
+        { detail: 'Too many report requests. Please try again later.' },
+        { status: 429, headers: { 'Retry-After': String(limit.retryAfterSec) } }
+      );
+    }
+    const raw = await req.text();
+    if (raw.length > MAX_BODY_CHARS) {
+      return NextResponse.json({ detail: 'Request too large.' }, { status: 413 });
+    }
+    const data = JSON.parse(raw);
     const { messages } = data;
 
-    const groqApiKey = process.env.GROQ_API_KEY || process.env.NEXT_PUBLIC_GROQ_API_KEY || "";
+    const groqApiKey = process.env.GROQ_API_KEY || "";
     const geminiApiKey = process.env.GEMINI_API_KEY || "";
 
     if (!groqApiKey && !geminiApiKey) {

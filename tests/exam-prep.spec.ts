@@ -4,11 +4,14 @@ import { EXAMS } from '../src/content/examPrep/exams';
 import { lessonsFor, STUDY } from '../src/content/examPrep/lessons';
 import { VIDEOS } from '../src/content/examPrep/study/videos';
 import { MOCKS } from '../src/content/examPrep/mocks';
+import { kitFacts, lockLessons } from '../src/content/examPrep/kitInfo';
 import type { Question } from '../src/content/examPrep/types';
 import { addIncident, beginSection, endSection, firstNumber, gapAnswers, isAnswered, isCorrect, isMarked, pointsFor, scoreRun, sizeOf, sizeOfAll, startRun, tick } from '../src/lib/mock-engine';
 
-test.beforeEach(({}, info) => {
+test.beforeEach(async ({ context, baseURL }, info) => {
   test.skip(info.project.name !== 'desktop-1440x900', 'viewports are set per test');
+  // Most tests need the paid material. The tests of the lock clear this cookie.
+  await context.addCookies([{ name: 'clarvo_mock_kits', value: EXAMS.map((e) => e.id).join('.'), url: baseURL! }]);
 });
 
 test('every question is complete and its own answer is marked correct', () => {
@@ -408,3 +411,90 @@ test('optional sections can be left out, and a half-right set gives half the mar
   await page.getByRole('alertdialog').getByRole('button', { name: 'End test' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('1 of 80 correct');
 });
+
+test('a quarter of each section is free, and locked lessons carry no material', () => {
+  for (const exam of EXAMS) {
+    for (const section of exam.sections) {
+      const lessons = lessonsFor(exam.id, section);
+      const shown = lockLessons(lessons);
+      const open = shown.filter((l) => !l.locked);
+      const where = `${exam.id}/${section.id}`;
+      expect(open.length / lessons.length, where).toBeLessThanOrEqual(0.25);
+      expect(open.length, where).toBe(Math.floor(lessons.length / 4));
+      for (const [i, l] of shown.entries()) {
+        expect(l.key).toBe(lessons[i].key);
+        if (l.locked) expect([l.video, l.notes], l.key).toEqual([undefined, undefined]);
+      }
+    }
+    const { freeMocks, paidMocks, notes, openNotes } = kitFacts(exam);
+    expect(openNotes / notes, `${exam.id} notes`).toBeGreaterThan(0.15);
+    expect(openNotes / notes, `${exam.id} notes`).toBeLessThanOrEqual(0.3);
+    expect(freeMocks.every((m) => m.name.includes('short')) && freeMocks.length > 0, exam.id).toBe(true);
+    expect(paidMocks.every((m) => m.name.includes('full')) && paidMocks.length > 0, exam.id).toBe(true);
+  }
+});
+
+test('without the kit, no locked video, note or question reaches the browser', async ({ request, playwright, baseURL }) => {
+  const visitor = await playwright.request.newContext({ baseURL });
+  for (const exam of EXAMS) {
+    for (const mock of MOCKS.filter((m) => m.examId === exam.id)) {
+      const body = await (await visitor.get(`/exam-prep/${exam.id}/mock/${mock.id}`)).text();
+      const probe = mock.sections.flatMap((s) => s.questions).filter((q) => q.explain.length > 30).map((q) => JSON.stringify(q.explain.slice(0, 25)).slice(1, -1).replaceAll('"', '\\"'));
+      expect(probe.some((t) => body.includes(t)), `${exam.id}/${mock.id}`).toBe(!!mock.free);
+    }
+    const section = exam.sections[0];
+    const lessons = lessonsFor(exam.id, section);
+    const hidden = lockLessons(lessons).flatMap((l, i) => (l.locked && lessons[i].video ? [lessons[i].video!.youtubeId] : []));
+    const seen = lockLessons(lessons).flatMap((l) => (l.video ? [l.video.youtubeId] : []));
+    const url = `/exam-prep/${exam.id}/${section.id}`;
+    const page = await (await visitor.get(url)).text();
+    expect(hidden.filter((id) => page.includes(id) && !seen.includes(id)), url).toEqual([]);
+    expect(seen.filter((id) => !page.includes(id)), url).toEqual([]);
+  }
+  // The kit cookie opens its own kit only.
+  const gmat = await request.get('/exam-prep/gmat/mock/full-1', { headers: { cookie: 'clarvo_mock_kits=gmat' } });
+  expect(await gmat.text()).not.toContain('id="unlock"');
+  const sat = await playwright.request.newContext({ baseURL, extraHTTPHeaders: { cookie: 'clarvo_mock_kits=gmat' } });
+  expect(await (await sat.get('/exam-prep/sat/mock/full-1')).text()).toContain('id="unlock"');
+  expect((await visitor.post('/api/exam-prep/mock-checkout', { data: { exam: 'nope' } })).status()).toBe(400);
+  expect((await visitor.post('/api/exam-prep/mock-checkout', { data: { exam: 'gmat' }, headers: { origin: 'https://example.com' } })).status()).toBe(403);
+});
+
+for (const width of [1280, 390]) {
+  test(`buying a kit with the demo payment at ${width}px`, async ({ page, context }) => {
+    await context.clearCookies();
+    await page.setViewportSize({ width, height: 844 });
+    const fits = async (where: string) => expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), where).toBeLessThanOrEqual(0);
+
+    await page.goto('/exam-prep');
+    await expect(page.getByRole('link', { name: 'See the GMAT kit' })).toBeVisible();
+    await fits('overview');
+
+    await page.goto('/exam-prep/gmat/quant');
+    await expect(page.getByText('19 of 79 lessons here are free.')).toBeVisible();
+    await fits('section');
+    await page.goto('/exam-prep/gmat/quant?lesson=remainders-and-units-digits-revision');
+    await expect(page.getByRole('dialog')).toContainText('This lesson is in the full kit.');
+    await expect(page.getByRole('dialog').getByRole('button', { name: 'Mark as done' })).toHaveCount(0);
+    await page.getByRole('dialog').getByRole('link', { name: 'Unlock the kit for ₹500' }).click();
+    await expect(page).toHaveURL(/\/exam-prep\/gmat#unlock$/);
+    await expect(page.getByRole('button', { name: 'Unlock for ₹500' })).toBeInViewport();
+    await fits('kit');
+
+    await page.getByRole('link', { name: 'Unlock this mock' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('GMAT full mock 1');
+    await expect(page.locator('.ep-price')).toContainText('₹1,000');
+    await fits('locked mock');
+    await page.getByRole('button', { name: 'Unlock for ₹500' }).click();
+    const checkout = page.getByRole('dialog', { name: 'Checkout' });
+    await expect(checkout).toContainText('No money is taken');
+    await checkout.getByRole('button', { name: 'Pay ₹500 (demo)' }).click();
+    await expect(page.getByRole('button', { name: 'Start in full screen' })).toBeVisible();
+
+    await page.goto('/exam-prep/gmat');
+    await expect(page.getByText('The full GMAT kit is open in this browser.')).toBeVisible();
+    await expect(page.locator('#unlock')).toHaveCount(0);
+    await page.goto('/exam-prep/gre');
+    await expect(page.locator('#unlock')).toHaveCount(1);
+  });
+}

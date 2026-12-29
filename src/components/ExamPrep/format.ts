@@ -17,3 +17,9 @@ export const questionCount = (s: MockSection) => {
   const what = s.questions.every((q) => !isMarked(q)) ? 'task' : 'question';
   return `${n} ${what}${n === 1 ? '' : 's'}`;
 };
+
+/** 135 -> "2 h 15 min" */
+export function formatHours(minutes: number): string {
+  const m = Math.round(minutes);
+  return [m >= 60 && `${Math.floor(m / 60)} h`, m % 60 && `${m % 60} min`].filter(Boolean).join(' ');
+}

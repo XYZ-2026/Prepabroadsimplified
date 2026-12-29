@@ -30,6 +30,8 @@ export interface Lesson {
   subtopic: string;
   video?: LessonVideo;
   notes?: LessonNotes;
+  /** Set when the kit has not been bought. The video and notes are then left out. */
+  locked?: { length: string };
 }
 
 export const slugify = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');

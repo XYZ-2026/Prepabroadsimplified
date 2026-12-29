@@ -3,10 +3,11 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { Check, ChevronDown, EyeOff, Search } from 'lucide-react';
+import { Check, ChevronDown, EyeOff, Lock, Search } from 'lucide-react';
 import type { Exam, SyllabusSection } from '@/content/examPrep/types';
 import { mockUrl } from '@/content/examPrep/exams';
-import { LESSON_TYPES, slugify, type Lesson, type LessonType } from '@/content/examPrep/lessonTypes';
+import { KIT_PRICE, rupees, unlockUrl } from '@/content/examPrep/pricing';
+import { LESSON_TYPES, slugify, type Lesson } from '@/content/examPrep/lessonTypes';
 import LessonPlayer from './LessonPlayer';
 import type { MockSummary } from './MockList';
 import Ring, { percent } from './Ring';
@@ -22,7 +23,7 @@ function setParam(name: string, value: string | null, push = false) {
   else window.history.replaceState(null, '', url);
 }
 
-export default function SectionStudy({ exam, section, lessons, mocks }: { exam: Exam; section: SyllabusSection; lessons: Lesson[]; mocks: MockSummary[] }) {
+export default function SectionStudy({ exam, section, lessons, mocks, owned }: { exam: Exam; section: SyllabusSection; lessons: Lesson[]; mocks: MockSummary[]; owned: boolean }) {
   const params = useSearchParams();
   const { done, toggle } = useDone();
   const [hideDone, setHideDone] = useState(false);
@@ -41,7 +42,8 @@ export default function SectionStudy({ exam, section, lessons, mocks }: { exam: 
   const doneCount = lessons.filter((l) => done.has(l.key)).length;
   const value = percent(doneCount, lessons.length);
   const subtopics = section.topics.reduce((n, t) => n + t.subtopics.length, 0);
-  const missing = lessons.some((l) => !l.video && !l.notes);
+  const missing = lessons.some((l) => !l.video && !l.notes && !l.locked);
+  const openCount = lessons.filter((l) => !l.locked).length;
 
   const clear = () => {
     setHideDone(false);
@@ -69,6 +71,14 @@ export default function SectionStudy({ exam, section, lessons, mocks }: { exam: 
           <p><strong>{value}%</strong> done<br /><span>{doneCount} of {lessons.length} lessons</span></p>
         </div>
       </header>
+
+      {!owned && (
+        <div className="ep-locked-bar">
+          <Lock size={22} aria-hidden="true" />
+          <p><strong>{openCount} of {lessons.length} lessons here are free.</strong> The rest come with the full {exam.name} kit.</p>
+          <Link href={unlockUrl(exam.id)} className="ep-btn">Unlock for {rupees(KIT_PRICE)}</Link>
+        </div>
+      )}
 
       <div className="ep-filters" role="region" aria-label="Filter lessons">
         <div>
@@ -112,7 +122,7 @@ export default function SectionStudy({ exam, section, lessons, mocks }: { exam: 
                         <button type="button" className="ep-row" aria-expanded={expanded} aria-controls={id} disabled={filtering} onClick={() => toggleOpen(name)}>
                           <strong>{name}</strong>
                           <span className="ep-row-icons" aria-hidden="true">
-                            {items.map((l) => <LessonDot key={l.key} type={l.type} done={done.has(l.key)} />)}
+                            {items.map((l) => <LessonDot key={l.key} lesson={l} done={done.has(l.key)} />)}
                           </span>
                           <span className="ep-row-count">{items.filter((l) => done.has(l.key)).length} of {items.length} done</span>
                           <ChevronDown size={20} aria-hidden="true" />
@@ -160,7 +170,7 @@ export default function SectionStudy({ exam, section, lessons, mocks }: { exam: 
               {mocks.map((m) => (
                 <li key={m.id}>
                   <Link href={mockUrl(m.examId, m.id)}>{m.name}</Link>
-                  <span>{m.questions} questions, {Math.round(m.minutes)} min</span>
+                  <span>{m.questions} questions, {Math.round(m.minutes)} min{!owned && (m.free ? ', free' : ', in the full kit')}</span>
                 </li>
               ))}
             </ul>
@@ -185,6 +195,7 @@ export default function SectionStudy({ exam, section, lessons, mocks }: { exam: 
 
       {playing && (
         <LessonPlayer
+          examId={exam.id}
           lessons={lessons}
           lesson={playing}
           done={done}
@@ -197,15 +208,15 @@ export default function SectionStudy({ exam, section, lessons, mocks }: { exam: 
   );
 }
 
-function LessonDot({ type, done }: { type: LessonType; done: boolean }) {
-  const Icon = done ? Check : LESSON_ICON[type];
-  return <span data-done={done || undefined}><Icon size={16} /></span>;
+function LessonDot({ lesson, done }: { lesson: Lesson; done: boolean }) {
+  const Icon = lesson.locked ? Lock : done ? Check : LESSON_ICON[lesson.type];
+  return <span data-done={done || undefined} data-locked={lesson.locked ? true : undefined}><Icon size={16} /></span>;
 }
 
 function LessonCard({ lesson, done, onOpen }: { lesson: Lesson; done: boolean; onOpen: () => void }) {
-  const Icon = LESSON_ICON[lesson.type];
+  const Icon = lesson.locked ? Lock : LESSON_ICON[lesson.type];
   return (
-    <li>
+    <li data-locked={lesson.locked ? true : undefined}>
       <button type="button" onClick={onOpen}>
         <span className="ep-thumb" data-type={lesson.type}>
           {lesson.video ? (
@@ -213,11 +224,11 @@ function LessonCard({ lesson, done, onOpen }: { lesson: Lesson; done: boolean; o
           ) : (
             <Icon size={30} aria-hidden="true" />
           )}
-          <span>{lesson.video ? lesson.video.duration : lesson.notes ? 'Notes' : 'Coming soon'}</span>
+          <span>{lesson.locked ? lesson.locked.length : lesson.video ? lesson.video.duration : lesson.notes ? 'Notes' : 'Coming soon'}</span>
         </span>
         <strong>{lesson.title}</strong>
         {lesson.video && <span className="ep-card-teacher">{lesson.video.teacher}</span>}
-        <span className="ep-card-type">{LESSON_TYPES.find((t) => t.id === lesson.type)!.label}{done && <em><Check size={16} aria-hidden="true" /> Done</em>}</span>
+        <span className="ep-card-type">{LESSON_TYPES.find((t) => t.id === lesson.type)!.label}{lesson.locked && <b>Locked</b>}{done && !lesson.locked && <em><Check size={16} aria-hidden="true" /> Done</em>}</span>
       </button>
     </li>
   );

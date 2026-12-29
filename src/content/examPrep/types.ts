@@ -143,6 +143,8 @@ export interface MockTest {
   examId: ExamId;
   name: string;
   summary: string;
+  /** Open to everyone. Every other mock comes with the full kit. */
+  free?: boolean;
   /**
    * free: move anywhere in the section.
    * forward: answer before moving on, then review at the end with a limited number of changes.

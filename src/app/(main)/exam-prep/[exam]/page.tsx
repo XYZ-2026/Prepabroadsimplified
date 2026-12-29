@@ -4,12 +4,14 @@ import { notFound } from 'next/navigation';
 import LandingNavbar from '@/components/landing/LandingNavbar';
 import LandingFooter from '@/components/landing/LandingFooter';
 import MockList from '@/components/ExamPrep/MockList';
+import KitInside from '@/components/ExamPrep/KitInside';
 import KitBar from '@/components/ExamPrep/KitBar';
 import { lessonKeys } from '@/content/examPrep/lessons';
 import SectionCards from '@/components/ExamPrep/SectionCards';
 import Timeline from '@/components/ExamPrep/Timeline';
 import { EXAMS, examUrl, getExam } from '@/content/examPrep/exams';
 import { mockSummaries } from '@/content/examPrep/mocks';
+import { ownsKit } from '@/lib/prep-kit-access';
 
 type Props = { params: Promise<{ exam: string }> };
 
@@ -31,6 +33,7 @@ export default async function ExamKitPage({ params }: Props) {
   if (!exam) notFound();
   const mocks = mockSummaries(exam.id);
   const keys = lessonKeys(exam);
+  const owned = await ownsKit(exam.id);
 
   return (
     <div>
@@ -46,8 +49,8 @@ export default async function ExamKitPage({ params }: Props) {
           <h1>{exam.name} prep kit</h1>
           <p className="ep-lead">{exam.intro}</p>
           <div className="ep-actions">
-            <a href="#syllabus" className="ep-btn">Start with the syllabus</a>
-            <a href="#mock-tests" className="ep-link">Take a mock test</a>
+            {owned ? <a href="#syllabus" className="ep-btn">Start with the syllabus</a> : <a href="#unlock" className="ep-btn">Get the full kit</a>}
+            <a href="#mock-tests" className="ep-link">{owned ? 'Take a mock test' : 'Try the free mock test'}</a>
           </div>
           <dl className="ep-facts">
             <div><dt>Used for</dt><dd>{exam.usedFor}</dd></div>
@@ -56,6 +59,8 @@ export default async function ExamKitPage({ params }: Props) {
             <div><dt>Moving between questions</dt><dd>{exam.moving}</dd></div>
           </dl>
         </div>
+
+        <KitInside exam={exam} owned={owned} />
 
         <section className="ep-wrap ep-section" style={{ paddingBottom: 0 }}>
           <h2>{exam.totalTime} on test day</h2>
@@ -74,7 +79,7 @@ export default async function ExamKitPage({ params }: Props) {
         <section id="mock-tests" className="ep-wrap ep-section">
           <h2>Mock tests</h2>
           <p>These run full screen and record when you leave the window. A laptop or desktop is closest to the real exam.</p>
-          <MockList mocks={mocks} />
+          <MockList mocks={mocks} owned={owned} />
         </section>
       </main>
       <LandingFooter />

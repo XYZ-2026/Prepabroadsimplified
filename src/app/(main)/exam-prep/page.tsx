@@ -4,6 +4,8 @@ import LandingNavbar from '@/components/landing/LandingNavbar';
 import LandingFooter from '@/components/landing/LandingFooter';
 import OutlineCard from '@/components/ExamPrep/OutlineCard';
 import { EXAMS, examUrl } from '@/content/examPrep/exams';
+import { KIT_ABOUT, kitFacts } from '@/content/examPrep/kitInfo';
+import { KIT_FULL_PRICE, KIT_PRICE, rupees } from '@/content/examPrep/pricing';
 
 const TITLE = 'Exam Prep Kit: GMAT, GRE, SAT, ACT, IELTS and More';
 const DESCRIPTION = 'Video lessons, notes, practice questions and full-screen mock tests for the GMAT, GRE, dMAT, SAT, ACT, IELTS, TOEFL, German and Japanese exams.';
@@ -55,6 +57,27 @@ export default function ExamPrepPage() {
               </tbody>
             </table>
           </div>
+        </section>
+
+        <section id="kits" className="ep-wrap ep-section" style={{ paddingTop: 0 }}>
+          <h2>What each kit gives you</h2>
+          <p>In every kit, a quarter of the lessons and the short mock tests are free. The full kit is {rupees(KIT_PRICE)} for a limited time, down from {rupees(KIT_FULL_PRICE)}.</p>
+          <ul className="ep-kits">
+            {EXAMS.map((e) => {
+              const f = kitFacts(e);
+              return (
+                <li key={e.id}>
+                  <h3>{e.name}</h3>
+                  <p>{KIT_ABOUT[e.id].who}</p>
+                  <p className="ep-kits-facts">{f.lessons} lessons, {f.notes} sets of notes, {f.freeMocks.length + f.paidMocks.length} mock tests</p>
+                  <div>
+                    <span><strong>{rupees(KIT_PRICE)}</strong> <s><span className="sr-only">Usual price </span>{rupees(KIT_FULL_PRICE)}</s></span>
+                    <Link href={examUrl(e.id)} className="ep-link">See the {e.name} kit</Link>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
         </section>
 
         <section id="mock-tests" className="ep-dark">

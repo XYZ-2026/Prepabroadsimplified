@@ -21,7 +21,8 @@ import { TOEFL_FULL_BUILD, TOEFL_FULL_DISCUSSION, TOEFL_FULL_EMAIL, TOEFL_FULL_L
  * Original practice questions. The full mocks match each exam's length and format. The short mocks keep
  * the same rules and time per question, with fewer questions.
  *
- * The answers ship to the browser. Move marking to the server before a score counts for anything.
+ * Import this on the server only: a page sends one mock to the browser, after checking that it is open to
+ * the visitor. That mock still carries its answers, so move marking to the server before a score counts.
  */
 
 const TREES = [
@@ -379,6 +380,7 @@ export const MOCKS: MockTest[] = [
     id: 'short-1',
     examId: 'gmat',
     name: 'GMAT short mock 1',
+    free: true,
     summary: 'About a third of the real test, at the real pace.',
     navigation: 'forward',
     editLimit: 3,
@@ -409,6 +411,7 @@ export const MOCKS: MockTest[] = [
     id: 'short-1',
     examId: 'gre',
     name: 'GRE short mock 1',
+    free: true,
     summary: 'The full 30-minute essay, plus one short section each of Verbal and Quantitative.',
     navigation: 'free',
     sections: [
@@ -435,6 +438,7 @@ export const MOCKS: MockTest[] = [
     id: 'short-1',
     examId: 'dmat',
     name: 'dMAT short mock 1',
+    free: true,
     summary: 'All three core subtests at the real pace, then a sample of the General Academic Module.',
     navigation: 'free',
     break: { minutes: 30, after: [3], optional: false },
@@ -467,6 +471,7 @@ export const MOCKS: MockTest[] = [
     id: 'short-1',
     examId: 'sat',
     name: 'SAT short mock 1',
+    free: true,
     summary: 'One short module of each subject, at the real pace.',
     navigation: 'free',
     break: { minutes: 10, after: [1], optional: false },
@@ -493,6 +498,7 @@ export const MOCKS: MockTest[] = [
     id: 'short-1',
     examId: 'act',
     name: 'ACT short mock 1',
+    free: true,
     summary: 'A short section each of English, math, reading and the optional science, at the real pace.',
     navigation: 'free',
     break: { minutes: 10, after: [2], optional: false },
@@ -522,6 +528,7 @@ export const MOCKS: MockTest[] = [
     id: 'short-1',
     examId: 'ielts',
     name: 'IELTS short mock 1',
+    free: true,
     summary: 'Listening, a reading passage and writing task 1, at the real pace. Speaking is not included.',
     navigation: 'free',
     sections: [
@@ -547,6 +554,7 @@ export const MOCKS: MockTest[] = [
     id: 'short-1',
     examId: 'toefl',
     name: 'TOEFL short mock 1',
+    free: true,
     summary: 'Reading, listening and writing in the 2026 format. It does not adapt, and speaking and Complete the Words are not included.',
     navigation: 'free',
     sections: [
@@ -576,6 +584,7 @@ export const MOCKS: MockTest[] = [
     id: 'a1-1',
     examId: 'german',
     name: 'German A1 short mock 1',
+    free: true,
     summary: 'Listening, reading and a short message in the style of Start Deutsch 1. Speaking is not included.',
     navigation: 'free',
     sections: [
@@ -588,6 +597,7 @@ export const MOCKS: MockTest[] = [
     id: 'b1-1',
     examId: 'german',
     name: 'German B1 short mock 1',
+    free: true,
     summary: 'Reading, listening and an opinion text in the style of the Goethe-Zertifikat B1. Speaking is not included.',
     navigation: 'free',
     sections: [
@@ -626,6 +636,7 @@ export const MOCKS: MockTest[] = [
     id: 'n5-1',
     examId: 'japanese',
     name: 'Japanese N5 short mock 1',
+    free: true,
     summary: 'Vocabulary, grammar, reading and listening at N5 level, all in Japanese script.',
     navigation: 'free',
     sections: [
@@ -638,6 +649,7 @@ export const MOCKS: MockTest[] = [
     id: 'n3-1',
     examId: 'japanese',
     name: 'Japanese N3 short mock 1',
+    free: true,
     summary: 'Vocabulary, grammar, a reading passage and listening at N3 level.',
     navigation: 'free',
     sections: [
@@ -678,4 +690,4 @@ export const mockMinutes = (m: MockTest) => m.sections.reduce((n, s) => n + s.mi
 export const mockQuestions = (m: MockTest) => m.sections.reduce((n, s) => n + sizeOfAll(s.questions), 0);
 /** What the kit pages need to list a mock, without its questions. */
 export const mockSummaries = (examId: string) =>
-  mocksFor(examId).map((m) => ({ id: m.id, examId: m.examId, name: m.name, summary: m.summary, questions: mockQuestions(m), minutes: mockMinutes(m) }));
+  mocksFor(examId).map((m) => ({ id: m.id, examId: m.examId, name: m.name, summary: m.summary, free: !!m.free, questions: mockQuestions(m), minutes: mockMinutes(m) }));

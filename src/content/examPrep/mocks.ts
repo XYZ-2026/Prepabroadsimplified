@@ -1,8 +1,21 @@
 import { figureSequences, latinSquares, mathEquations } from './generators';
+import { sizeOfAll } from '@/lib/mock-engine';
 import type { MockSection, MockTest, Question } from './types';
+import { ACT_FULL_ENGLISH } from './full/act-english';
+import { ACT_FULL_MATH } from './full/act-math';
+import { ACT_FULL_READING } from './full/act-reading';
+import { ACT_FULL_SCIENCE, ACT_FULL_WRITING } from './full/act-science';
 import { DMAT_FULL_ACADEMIC } from './full/dmat';
 import { GMAT_FULL_DATA, GMAT_FULL_QUANT, GMAT_FULL_VERBAL, SUFFICIENCY } from './full/gmat';
 import { COMPARE, GRE_FULL_QUANT_1, GRE_FULL_QUANT_2, GRE_FULL_VERBAL_1, GRE_FULL_VERBAL_2, GRE_FULL_WRITING } from './full/gre';
+import { A1_FULL_LISTENING, A1_FULL_READING, A1_FULL_SPEAKING, A1_FULL_WRITING } from './full/german-a1';
+import { B1_FULL_LISTENING, B1_FULL_READING, B1_FULL_SPEAKING, B1_FULL_WRITING } from './full/german-b1';
+import { N3_FULL_GRAMMAR, N3_FULL_LISTENING, N3_FULL_VOCAB } from './full/japanese-n3';
+import { N5_FULL_GRAMMAR, N5_FULL_LISTENING, N5_FULL_VOCAB } from './full/japanese-n5';
+import { IELTS_FULL_READING, IELTS_FULL_SPEAKING, IELTS_FULL_WRITING } from './full/ielts';
+import { IELTS_FULL_LISTENING } from './full/ielts-listening';
+import { SAT_FULL_MATH_1, SAT_FULL_MATH_2, SAT_FULL_READING_1, SAT_FULL_READING_2 } from './full/sat';
+import { TOEFL_FULL_BUILD, TOEFL_FULL_DISCUSSION, TOEFL_FULL_EMAIL, TOEFL_FULL_LISTENING_1, TOEFL_FULL_LISTENING_2, TOEFL_FULL_READING_1, TOEFL_FULL_READING_2, TOEFL_FULL_SPEAKING } from './full/toefl';
 
 /**
  * Original practice questions. The full mocks match each exam's length and format. The short mocks keep
@@ -459,7 +472,21 @@ export const MOCKS: MockTest[] = [
     break: { minutes: 10, after: [1], optional: false },
     sections: [
       { id: 'reading', name: 'Reading and Writing', minutes: 7, calculator: false, directions: 'Each question has its own short text. Choose the best of the four answers.', questions: SAT_READING },
-      { id: 'math', name: 'Math', minutes: 9.5, calculator: true, directions: 'Some questions ask you to type a number. You can use the on-screen calculator throughout.', questions: SAT_MATH },
+      { id: 'math', name: 'Math', minutes: 9.5, calculator: 'graphing', directions: 'Some questions ask you to type a number. You can use the on-screen graphing calculator throughout.', questions: SAT_MATH },
+    ],
+  },
+  {
+    id: 'full-1',
+    examId: 'sat',
+    name: 'SAT full mock 1',
+    summary: 'The whole exam at real length: 98 questions in four modules, with the 10-minute break. The real second modules depend on how you do in the first ones. Here they are always the harder kind.',
+    navigation: 'free',
+    break: { minutes: 10, after: [2], optional: false },
+    sections: [
+      { id: 'reading-1', name: 'Reading and Writing 1', minutes: 32, calculator: false, directions: 'Each question has its own short text. Choose the best of the four answers.', questions: SAT_FULL_READING_1 },
+      { id: 'reading-2', name: 'Reading and Writing 2', minutes: 32, calculator: false, directions: 'The question types are the same as before, and the level is higher.', questions: SAT_FULL_READING_2 },
+      { id: 'math-1', name: 'Math 1', minutes: 35, calculator: 'graphing', directions: 'Some questions ask you to type a number, which can be a decimal or a fraction such as 7/2. You can use the on-screen graphing calculator throughout.', questions: SAT_FULL_MATH_1 },
+      { id: 'math-2', name: 'Math 2', minutes: 35, calculator: 'graphing', directions: 'The question types are the same as before, and the level is higher. You can use the graphing calculator.', questions: SAT_FULL_MATH_2 },
     ],
   },
   {
@@ -471,9 +498,24 @@ export const MOCKS: MockTest[] = [
     break: { minutes: 10, after: [2], optional: false },
     sections: [
       { id: 'english', name: 'English', minutes: 4.5, calculator: false, directions: 'Read the draft. Numbers in brackets mark the places the questions ask about.', questions: ACT_ENGLISH },
-      { id: 'math', name: 'Math', minutes: 7, calculator: true, directions: 'Choose the best of the four answers. You can use the on-screen calculator. No formulas are given.', questions: ACT_MATH },
+      { id: 'math', name: 'Math', minutes: 7, calculator: 'graphing', directions: 'Choose the best of the four answers. You can use the on-screen graphing calculator. No formulas are given.', questions: ACT_MATH },
       { id: 'reading', name: 'Reading', minutes: 6, calculator: false, directions: 'All questions use the same passage. Answer from the passage only.', questions: ACT_READING },
       { id: 'science', name: 'Science', minutes: 5, calculator: false, directions: 'All questions use the same experiments. No calculator in this section.', questions: ACT_SCIENCE },
+    ],
+  },
+  {
+    id: 'full-1',
+    examId: 'act',
+    name: 'ACT full mock 1',
+    summary: 'The whole exam in the 2025 format: English, math and reading, then the optional science and essay. You can leave out the optional sections before you start.',
+    navigation: 'free',
+    break: { minutes: 10, after: [2], optional: false },
+    sections: [
+      { id: 'english', name: 'English', minutes: 35, calculator: false, directions: 'Six essays. The part that a question asks about is underlined. Choose “No change” if the original is best.', questions: ACT_FULL_ENGLISH },
+      { id: 'math', name: 'Math', minutes: 50, calculator: 'graphing', directions: 'Choose the best of the four answers. The questions get harder towards the end. You can use the on-screen graphing calculator. No formulas are given.', questions: ACT_FULL_MATH },
+      { id: 'reading', name: 'Reading', minutes: 40, calculator: false, directions: 'Four passages with nine questions each. One comes with a table, and one is a pair of shorter texts.', questions: ACT_FULL_READING },
+      { id: 'science', name: 'Science', minutes: 40, calculator: false, optional: true, directions: 'Seven sets of data, experiments or opinions. Answer from the information given and basic school science. No calculator in this section.', questions: ACT_FULL_SCIENCE },
+      { id: 'writing', name: 'Writing', minutes: 40, calculator: false, optional: true, directions: 'Write one essay on an issue, with three perspectives to consider. It is not marked, but you can read it back with your results.', questions: ACT_FULL_WRITING },
     ],
   },
   {
@@ -489,6 +531,19 @@ export const MOCKS: MockTest[] = [
     ],
   },
   {
+    id: 'full-1',
+    examId: 'ielts',
+    name: 'IELTS Academic full mock 1',
+    summary: 'The whole test at real length: 40 listening and 40 reading questions with typed answers, both writing tasks, and a speaking test that you can record and play back.',
+    navigation: 'free',
+    sections: [
+      { id: 'listening', name: 'Listening', minutes: 30, calculator: false, directions: 'Four parts with ten questions each. Every recording plays once, so read the questions before you press play. Spelling counts. The voices are made by your browser, so turn your sound on.', questions: IELTS_FULL_LISTENING },
+      { id: 'reading', name: 'Reading', minutes: 60, calculator: false, directions: 'Three passages with 40 questions. Allow about 20 minutes for each. Typed answers must be spelled correctly.', questions: IELTS_FULL_READING },
+      { id: 'writing', name: 'Writing', minutes: 60, calculator: false, directions: 'Two tasks. You can move between them. Your writing is not marked, but you can read it back with your results.', questions: IELTS_FULL_WRITING },
+      { id: 'speaking', name: 'Speaking', minutes: 14, calculator: false, optional: true, oneWay: true, directions: 'Three parts, with the questions read aloud. Part 2 gives you one minute to prepare, so have paper and a pen ready. In the real test you speak with an examiner, sometimes on another day.', questions: IELTS_FULL_SPEAKING },
+    ],
+  },
+  {
     id: 'short-1',
     examId: 'toefl',
     name: 'TOEFL short mock 1',
@@ -498,6 +553,23 @@ export const MOCKS: MockTest[] = [
       { id: 'reading', name: 'Reading', minutes: 6, calculator: false, directions: 'Read each text and choose the best answer.', questions: TOEFL_READING },
       { id: 'listening', name: 'Listening', minutes: 5, calculator: false, oneWay: true, directions: 'Each recording plays once, and you cannot go back to a question. The voices are made by your browser, so turn your sound on.', questions: TOEFL_LISTENING },
       { id: 'writing', name: 'Writing', minutes: 20, calculator: false, directions: 'Three sentences to build, then an email and a discussion post. The email and the post are saved for you to read back, but they are not marked.', questions: TOEFL_WRITING },
+    ],
+  },
+  {
+    id: 'full-1',
+    examId: 'toefl',
+    name: 'TOEFL full mock 1',
+    summary: 'The whole test in the 2026 format, with every task type and 120 questions and tasks. The real second parts of reading and listening depend on how you do in the first. Here they are always the harder kind.',
+    navigation: 'free',
+    sections: [
+      { id: 'reading-1', name: 'Reading 1', minutes: 20, calculator: false, directions: 'Fill in missing letters, then answer questions on everyday and academic texts.', questions: TOEFL_FULL_READING_1 },
+      { id: 'reading-2', name: 'Reading 2', minutes: 10, calculator: false, directions: 'The task types are the same as before, and the level is higher.', questions: TOEFL_FULL_READING_2 },
+      { id: 'listening-1', name: 'Listening 1', minutes: 18, calculator: false, oneWay: true, directions: 'Each recording plays once, and the questions appear when it ends. You cannot go back. The voices are made by your browser, so turn your sound on.', questions: TOEFL_FULL_LISTENING_1 },
+      { id: 'listening-2', name: 'Listening 2', minutes: 11, calculator: false, oneWay: true, directions: 'The task types are the same as before, and the level is higher.', questions: TOEFL_FULL_LISTENING_2 },
+      { id: 'build', name: 'Writing: Build a Sentence', minutes: 6, calculator: false, directions: 'Put the pieces in order to make a reply. Some questions have one piece that you do not need.', questions: TOEFL_FULL_BUILD },
+      { id: 'email', name: 'Writing: Write an Email', minutes: 7, calculator: false, directions: 'Write one email. It is not marked, but you can read it back with your results.', questions: TOEFL_FULL_EMAIL },
+      { id: 'discussion', name: 'Writing: Academic Discussion', minutes: 10, calculator: false, directions: 'Write one post for a class discussion. It is not marked, but you can read it back with your results.', questions: TOEFL_FULL_DISCUSSION },
+      { id: 'speaking', name: 'Speaking', minutes: 8, calculator: false, oneWay: true, directions: 'Repeat seven sentences, then answer four interview questions. There is no time to prepare. Your answers are not marked, but you can listen to them with your results.', questions: TOEFL_FULL_SPEAKING },
     ],
   },
   {
@@ -525,6 +597,32 @@ export const MOCKS: MockTest[] = [
     ],
   },
   {
+    id: 'a1-full-1',
+    examId: 'german',
+    name: 'German A1 full mock 1',
+    summary: 'The whole Start Deutsch 1 exam: 30 listening and reading questions, a form, a message and the speaking tasks. The real speaking test is taken in a small group.',
+    navigation: 'free',
+    sections: [
+      { id: 'listening', name: 'Hören (listening)', minutes: 20, calculator: false, directions: 'Three parts with 15 questions. Parts 1 and 3 play twice, and part 2 plays once. The voices are made by your browser, so turn your sound on.', questions: A1_FULL_LISTENING },
+      { id: 'reading', name: 'Lesen (reading)', minutes: 25, calculator: false, directions: 'Three parts with 15 questions: emails, online ads and signs.', questions: A1_FULL_READING },
+      { id: 'writing', name: 'Schreiben (writing)', minutes: 20, calculator: false, directions: 'Fill in a form for a friend, then write a short message. The form is marked. The message is not.', questions: A1_FULL_WRITING },
+      { id: 'speaking', name: 'Sprechen (speaking)', minutes: 15, calculator: false, optional: true, oneWay: true, directions: 'Three parts: introduce yourself, ask and answer, and make requests. There is no time to prepare. Your answers are not marked.', questions: A1_FULL_SPEAKING },
+    ],
+  },
+  {
+    id: 'b1-full-1',
+    examId: 'german',
+    name: 'German B1 full mock 1',
+    summary: 'All four modules of the Goethe-Zertifikat B1 at real length: 30 reading and 30 listening questions, three texts to write and a speaking test with preparation time.',
+    navigation: 'free',
+    sections: [
+      { id: 'reading', name: 'Lesen (reading)', minutes: 65, calculator: false, directions: 'Five parts with 30 questions. Answer from the texts only.', questions: B1_FULL_READING },
+      { id: 'listening', name: 'Hören (listening)', minutes: 40, calculator: false, directions: 'Four parts with 30 questions. Parts 1 and 4 play twice, and parts 2 and 3 play once. Read the questions before you press play. The voices are made by your browser, so turn your sound on.', questions: B1_FULL_LISTENING },
+      { id: 'writing', name: 'Schreiben (writing)', minutes: 60, calculator: false, directions: 'Three texts: an email to a friend, your opinion and a short formal message. They are not marked, but you can read them back with your results.', questions: B1_FULL_WRITING },
+      { id: 'speaking', name: 'Sprechen (speaking)', minutes: 30, calculator: false, optional: true, oneWay: true, directions: 'You have 15 minutes to prepare, then about 15 minutes to speak. Have paper and a pen ready. The voice plays your partner. Your answers are not marked.', questions: B1_FULL_SPEAKING },
+    ],
+  },
+  {
     id: 'n5-1',
     examId: 'japanese',
     name: 'Japanese N5 short mock 1',
@@ -548,12 +646,36 @@ export const MOCKS: MockTest[] = [
       { id: 'listening', name: 'Listening', minutes: 6, calculator: false, directions: 'Each recording plays once. The voices are made by your browser, so turn your sound on.', questions: N3_LISTENING },
     ],
   },
+  {
+    id: 'n5-full-1',
+    examId: 'japanese',
+    name: 'Japanese N5 full mock 1',
+    summary: 'The whole JLPT N5: 67 questions in three papers, with the shorter times used since December 2020.',
+    navigation: 'free',
+    sections: [
+      { id: 'vocab', name: 'Vocabulary', minutes: 20, calculator: false, directions: 'Reading kanji, writing, choosing a word and finding the same meaning.', questions: N5_FULL_VOCAB },
+      { id: 'grammar', name: 'Grammar and reading', minutes: 40, calculator: false, directions: 'Grammar, sentences to put in order, a text with gaps, then reading.', questions: N5_FULL_GRAMMAR },
+      { id: 'listening', name: 'Listening', minutes: 30, calculator: false, directions: 'Each recording plays once. In the last two parts, the answers are read out and not printed. The voices are made by your browser, so turn your sound on.', questions: N5_FULL_LISTENING },
+    ],
+  },
+  {
+    id: 'n3-full-1',
+    examId: 'japanese',
+    name: 'Japanese N3 full mock 1',
+    summary: 'The whole JLPT N3: 102 questions in three papers at real length.',
+    navigation: 'free',
+    sections: [
+      { id: 'vocab', name: 'Vocabulary', minutes: 30, calculator: false, directions: 'Reading kanji, choosing kanji, choosing a word, same meaning and correct use.', questions: N3_FULL_VOCAB },
+      { id: 'grammar', name: 'Grammar and reading', minutes: 70, calculator: false, directions: 'Grammar, sentences to put in order and a text with gaps, then short, medium and long texts and a notice.', questions: N3_FULL_GRAMMAR },
+      { id: 'listening', name: 'Listening', minutes: 40, calculator: false, directions: 'Each recording plays once. In three of the five parts, the answers are read out and not printed. The voices are made by your browser, so turn your sound on.', questions: N3_FULL_LISTENING },
+    ],
+  },
 ];
 
 export const mocksFor = (examId: string) => MOCKS.filter((m) => m.examId === examId);
 export const getMock = (examId: string, id: string) => MOCKS.find((m) => m.examId === examId && m.id === id);
 export const mockMinutes = (m: MockTest) => m.sections.reduce((n, s) => n + s.minutes, 0);
-export const mockQuestions = (m: MockTest) => m.sections.reduce((n, s) => n + s.questions.length, 0);
+export const mockQuestions = (m: MockTest) => m.sections.reduce((n, s) => n + sizeOfAll(s.questions), 0);
 /** What the kit pages need to list a mock, without its questions. */
 export const mockSummaries = (examId: string) =>
   mocksFor(examId).map((m) => ({ id: m.id, examId: m.examId, name: m.name, summary: m.summary, questions: mockQuestions(m), minutes: mockMinutes(m) }));

@@ -1,3 +1,6 @@
+import type { MockSection } from '@/content/examPrep/types';
+import { isMarked, sizeOfAll } from '@/lib/mock-engine';
+
 /** 13.5 -> "13 min 30 s" */
 export function formatMinutes(minutes: number): string {
   const s = Math.round(minutes * 60);
@@ -8,3 +11,9 @@ export function formatClock(ms: number): string {
   const s = Math.max(0, Math.ceil(ms / 1000));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
+
+export const questionCount = (s: MockSection) => {
+  const n = sizeOfAll(s.questions);
+  const what = s.questions.every((q) => !isMarked(q)) ? 'task' : 'question';
+  return `${n} ${what}${n === 1 ? '' : 's'}`;
+};

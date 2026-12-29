@@ -4,15 +4,17 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 import { Bookmark, Calculator as CalculatorIcon, Clock, Maximize } from 'lucide-react';
 import type { Exam, MockTest } from '@/content/examPrep/types';
 import {
-  MAX_INCIDENTS, addIncident, beginSection, canTakeBreak, endBreak, endRun, endSection, isAnswered, isLocked, openQuestion,
-  openReview, scoreRun, sectionOf, startBreak, startRun, tick, type IncidentType, type Run,
+  MAX_INCIDENTS, addIncident, answeredCount, beginSection, canTakeBreak, endBreak, endRun, endSection, firstNumber, isAnswered, isLocked, openQuestion,
+  openReview, scoreRun, sectionOf, sizeOf, sizeOfAll, startBreak, startRun, tick, type IncidentType, type Run,
 } from '@/lib/mock-engine';
 import Calculator from './Calculator';
+import GraphingCalculator, { GRAPH_ID } from './GraphingCalculator';
 import MockIntro from './MockIntro';
 import MockResults from './MockResults';
-import Recording from './Recording';
+import Recording, { type RecordingState } from './Recording';
+import { closeMicrophone, clearTakes } from './microphone';
 import QuestionView, { Source, hasSource } from './QuestionView';
-import { formatClock, formatMinutes } from './format';
+import { formatClock, formatMinutes, questionCount } from './format';
 import { RESULTS_KEY, readList, writeList, type SavedResult } from './store';
 
 type KeyboardLock = { lock?: (keys: string[]) => Promise<void>; unlock?: () => void };
@@ -56,6 +58,10 @@ export default function MockRunner({ exam, mock }: { exam: Exam; mock: MockTest 
   const [error, setError] = useState<string | null>(null);
   const [showTime, setShowTime] = useState(true);
   const [calculator, setCalculator] = useState(false);
+  /** The graphing calculator loads on first use and is then kept. */
+  const [graphLoaded, setGraphLoaded] = useState(false);
+  const [recording, setRecording] = useState<{ id: string; state: RecordingState } | null>(null);
+  const calculatorButton = useRef<HTMLButtonElement>(null);
   const [confirmEnd, setConfirmEnd] = useState(false);
   /** Unsaved change while reviewing with a limited number of edits. */
   const [draft, setDraft] = useState<string | null>(null);
@@ -99,13 +105,18 @@ export default function MockRunner({ exam, mock }: { exam: Exam; mock: MockTest 
     const finished = live.current.run;
     if (!done || !finished) return;
     leaveFullscreen();
+    closeMicrophone();
     const list = readList<SavedResult>(RESULTS_KEY);
     if (list.some((r) => r.mock === mockKey && r.startedAt === finished.startedAt)) return;
     const { correct, total } = scoreRun(mock, finished);
     writeList(RESULTS_KEY, [...list, { mock: mockKey, startedAt: finished.startedAt, correct, total }]);
   }, [done, mock, mockKey]);
 
-  useEffect(() => leaveFullscreen, []);
+  useEffect(() => () => {
+    leaveFullscreen();
+    closeMicrophone();
+    clearTakes();
+  }, []);
 
   // Watch for leaving, and switch off copying and similar shortcuts
   useEffect(() => {
@@ -119,8 +130,17 @@ export default function MockRunner({ exam, mock }: { exam: Exam; mock: MockTest 
       setRun(addIncident(mock, r, type, Date.now()));
     };
     const onChange = () => !document.fullscreenElement && left('left-fullscreen');
-    const onBlur = () => document.fullscreenElement && left('left-window');
-    const onHide = () => document.hidden && onBlur();
+    const leftWindow = () => document.fullscreenElement && left('left-window');
+    // Clicking into the graphing calculator also blurs this page, but the student is still in the test.
+    const inGraph = () => document.activeElement?.id === GRAPH_ID;
+    const onBlur = () => !inGraph() && leftWindow();
+    const onHide = () => document.hidden && leftWindow();
+    // While the calculator has focus no blur event reaches this page, so look for the window losing focus.
+    let misses = 0;
+    const watch = setInterval(() => {
+      misses = inGraph() && !document.hasFocus() ? misses + 1 : 0;
+      if (misses === 2) leftWindow();
+    }, 250);
     const stop = (e: Event) => e.preventDefault();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'F5' || e.key === 'F12' || ((e.ctrlKey || e.metaKey) && (BLOCKED_COMBOS.has(e.key.toLowerCase()) || e.key.toLowerCase() === 'r'))) e.preventDefault();
@@ -134,6 +154,7 @@ export default function MockRunner({ exam, mock }: { exam: Exam; mock: MockTest 
     window.addEventListener('keydown', onKey, true);
     clipboard.forEach((t) => document.addEventListener(t, stop));
     return () => {
+      clearInterval(watch);
       document.removeEventListener('fullscreenchange', onChange);
       document.removeEventListener('visibilitychange', onHide);
       window.removeEventListener('blur', onBlur);
@@ -150,6 +171,7 @@ export default function MockRunner({ exam, mock }: { exam: Exam; mock: MockTest 
       setError('Your browser blocked full screen. Allow it for this site, then try again.');
       return;
     }
+    clearTakes();
     setError(null);
     setAway(false);
     setNow(Date.now());
@@ -183,7 +205,15 @@ export default function MockRunner({ exam, mock }: { exam: Exam; mock: MockTest 
   const saved = run.answers[q.id] ?? '';
   const value = editing && draft !== null ? draft : saved;
   const last = run.index === section.questions.length - 1;
-  const answered = section.questions.filter((x) => isAnswered(x, run.answers[x.id])).length;
+  const answered = section.questions.reduce((n, x) => n + answeredCount(x, run.answers[x.id]), 0);
+  const total = sizeOfAll(section.questions);
+  const label = (i: number) => {
+    const [from, size] = [firstNumber(section, i), sizeOf(section.questions[i])];
+    return size > 1 ? `Questions ${from} to ${from + size - 1}` : `Question ${from}`;
+  };
+  const state = recording?.id === q.id ? recording.state : undefined;
+  /** TOEFL recordings are heard before the questions can be read. */
+  const waiting = !!q.audio?.first && q.kind !== 'speak' && state !== 'text' && (!run.heard?.[q.id] || state === 'playing');
 
   const go = (index: number) => {
     setDraft(null);
@@ -223,18 +253,32 @@ export default function MockRunner({ exam, mock }: { exam: Exam; mock: MockTest 
   }
 
   const blocked = away || !filled;
-  const showCalculator = calculator && section.calculator && run.phase === 'section';
+  const showCalculator = calculator && !!section.calculator && run.phase === 'section';
+  const graphing = section.calculator === 'graphing';
+  const closeCalculator = () => {
+    setCalculator(false);
+    calculatorButton.current?.focus();
+  };
 
   return (
     <>
-      <div className="mt-window" data-fixed-viewport="true" inert={blocked || confirmEnd}>
+      <div className="mt-window" data-fixed-viewport="true" data-graph={(graphing && showCalculator) || undefined} inert={blocked || confirmEnd}>
         <header className="mt-top">
           <div>
             <strong>{section.name}</strong>
             <span>{mock.name}, section {run.pos + 1} of {run.order.length}</span>
           </div>
           {run.phase === 'section' && section.calculator && (
-            <button type="button" aria-label="Calculator" aria-pressed={calculator} onClick={() => setCalculator(!calculator)}>
+            <button
+              ref={calculatorButton}
+              type="button"
+              aria-label="Calculator"
+              aria-pressed={calculator}
+              onClick={() => {
+                setCalculator(!calculator);
+                if (graphing) setGraphLoaded(true);
+              }}
+            >
               <CalculatorIcon size={18} aria-hidden="true" /> <span className="mt-top-label">Calculator</span>
             </button>
           )}
@@ -247,7 +291,7 @@ export default function MockRunner({ exam, mock }: { exam: Exam; mock: MockTest 
         {run.phase === 'directions' && (
           <main className="mt-center">
             <h1>{section.name}</h1>
-            <p>{section.questions.length === 1 ? '1 question' : `${section.questions.length} questions`} in {formatMinutes(section.minutes)}</p>
+            <p>{questionCount(section)} in {formatMinutes(section.minutes)}</p>
             <p>{section.directions}</p>
             <p>The section starts by itself in {formatClock(left)}.</p>
             <div className="mt-row">
@@ -263,15 +307,15 @@ export default function MockRunner({ exam, mock }: { exam: Exam; mock: MockTest 
           <main className="mt-reviewing">
             <h1>Review {section.name}</h1>
             <p>
-              {answered} of {section.questions.length} answered.{' '}
+              {answered} of {total} answered.{' '}
               {forward ? `You can change ${editsLeft} more ${editsLeft === 1 ? 'answer' : 'answers'}.` : 'Open any question to go back to it.'}
             </p>
             <ol>
               {section.questions.map((x, i) => (
                 <li key={x.id}>
                   <button type="button" onClick={() => go(i)}>
-                    <strong>Question {i + 1}</strong>
-                    <span>{isAnswered(x, run.answers[x.id]) ? 'Answered' : 'Not answered'}</span>
+                    <strong>{label(i)}</strong>
+                    <span>{isAnswered(x, run.answers[x.id]) ? 'Answered' : sizeOf(x) > 1 ? `${answeredCount(x, run.answers[x.id])} of ${sizeOf(x)} answered` : 'Not answered'}</span>
                     {run.marked[x.id] && <Bookmark size={18} fill="currentColor" aria-label="Marked" />}
                   </button>
                 </li>
@@ -284,18 +328,19 @@ export default function MockRunner({ exam, mock }: { exam: Exam; mock: MockTest 
           <main className="mt-body" data-split={hasSource(q) || undefined} key={q.id}>
             {hasSource(q) && (
               <div className="mt-source">
-                {q.audio && <Recording audio={q.audio} heard={run.heard?.[q.id] ?? 0} onHeard={() => update((r) => ({ ...r, heard: { ...r.heard, [q.id]: (r.heard?.[q.id] ?? 0) + 1 } }))} />}
+                {q.audio && q.kind !== 'speak' && <Recording audio={q.audio} onState={(s) => setRecording({ id: q.id, state: s })} heard={run.heard?.[q.id] ?? 0} onHeard={() => update((r) => ({ ...r, heard: { ...r.heard, [q.id]: (r.heard?.[q.id] ?? 0) + 1 } }))} />}
                 <Source q={q} />
               </div>
             )}
             <div className="mt-pane">
-              <QuestionView q={q} value={value} onChange={editing && editsLeft <= 0 ? undefined : answer} />
+              {waiting ? <p className="mt-hint">Play the recording first.</p> : <QuestionView q={q} value={value} first={firstNumber(section, run.index)} onChange={editing && editsLeft <= 0 ? undefined : answer} />}
               {editing && editsLeft <= 0 && <p className="mt-hint">You have used all your changes for this section.</p>}
             </div>
           </main>
         )}
 
-        {showCalculator && <Calculator onClose={() => setCalculator(false)} />}
+        {showCalculator && !graphing && <Calculator onClose={closeCalculator} />}
+        {graphing && (graphLoaded || calculator) && run.phase !== 'directions' && <GraphingCalculator hidden={!showCalculator} onClose={closeCalculator} />}
 
         {run.phase !== 'directions' && (
           <footer className="mt-bottom">
@@ -304,7 +349,7 @@ export default function MockRunner({ exam, mock }: { exam: Exam; mock: MockTest 
                 {!section.oneWay && <button type="button" className="mt-btn" aria-pressed={!!run.marked[q.id]} onClick={() => update((r) => ({ ...r, marked: { ...r.marked, [q.id]: !r.marked[q.id] } }))}>
                   <Bookmark size={18} fill={run.marked[q.id] ? 'currentColor' : 'none'} aria-hidden="true" /> {run.marked[q.id] ? 'Marked' : 'Mark'}
                 </button>}
-                <span>Question {run.index + 1} of {section.questions.length}</span>
+                <span>{label(run.index)} of {total}</span>
                 <div className="mt-row">
                   {editing ? (
                     <>

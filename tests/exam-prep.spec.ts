@@ -5,7 +5,7 @@ import { lessonsFor, STUDY } from '../src/content/examPrep/lessons';
 import { VIDEOS } from '../src/content/examPrep/study/videos';
 import { MOCKS } from '../src/content/examPrep/mocks';
 import type { Question } from '../src/content/examPrep/types';
-import { addIncident, beginSection, endSection, isAnswered, isCorrect, startRun, tick } from '../src/lib/mock-engine';
+import { addIncident, beginSection, endSection, firstNumber, gapAnswers, isAnswered, isCorrect, isMarked, pointsFor, scoreRun, sizeOf, sizeOfAll, startRun, tick } from '../src/lib/mock-engine';
 
 test.beforeEach(({}, info) => {
   test.skip(info.project.name !== 'desktop-1440x900', 'viewports are set per test');
@@ -16,14 +16,28 @@ test('every question is complete and its own answer is marked correct', () => {
     const ids = mock.sections.flatMap((s) => s.questions.map((q) => q.id));
     expect(new Set(ids).size).toBe(ids.length);
     for (const q of mock.sections.flatMap((s) => s.questions)) {
-      if (q.kind === 'essay') continue;
+      if (!isMarked(q)) continue;
       expect(isAnswered(q, q.answer), q.id).toBe(true);
       expect(isCorrect(q, q.answer), q.id).toBe(true);
-      const lists: unknown[][] = 'options' in q ? [q.options] : q.kind === 'figure' ? q.choices : q.kind === 'parts' ? q.parts.map((p) => p.options) : [];
+      const lists: unknown[][] = 'options' in q ? [q.options] : q.kind === 'figure' ? q.choices : q.kind === 'parts' || q.kind === 'set' ? q.parts.map((p) => p.options) : [];
       for (const list of lists) expect(new Set(list.map((o) => JSON.stringify(o))).size, q.id).toBe(list.length);
       if (lists.length) q.answer.split('|').forEach((slot, i) => { for (const a of slot.split(',')) expect(Number(a), q.id).toBeLessThan(lists[i].length); });
     }
   }
+});
+
+test('marks: sets give a mark for each part, and typed answers accept the usual forms', () => {
+  const all = MOCKS.flatMap((m) => m.sections.flatMap((s) => s.questions));
+  const form = all.find((q) => q.id === 'ifl1')!;
+  expect(sizeOf(form)).toBe(10);
+  expect(pointsFor(form, 'BRADWELL |14th|forty-five|garden|£32|oven|glass|50|library|')).toBe(8);
+  const fraction = { id: 'x', kind: 'numeric', topic: '', stem: '', explain: '', answer: '2/3' } as Question;
+  for (const v of ['2/3', '4/6', '.6667', '0.666']) expect(isCorrect(fraction, v), v).toBe(true);
+  for (const v of ['0.67', '0.66', '2/', '3/2']) expect(isCorrect(fraction, v), v).toBe(false);
+  const toefl = MOCKS.find((m) => m.examId === 'toefl' && m.id === 'full-1')!;
+  const run = { ...startRun(toefl.sections.map((s) => s.id), 0), answers: Object.fromEntries(toefl.sections.flatMap((s) => s.questions).map((q) => [q.id, q.answer])) };
+  // Two texts and eleven spoken answers are not marked.
+  expect(scoreRun(toefl, run)).toMatchObject({ total: 107, correct: 107 });
 });
 
 test('engine: sections end on time, breaks follow the exam, third departure ends the test', () => {
@@ -44,7 +58,7 @@ test('engine: sections end on time, breaks follow the exam, third departure ends
 
 const begin = async (page: Page, path: string) => {
   await page.goto(path);
-  await page.getByRole('checkbox').check();
+  await page.getByRole('checkbox', { name: 'ready to follow these rules' }).check();
   await page.getByRole('button', { name: 'Start in full screen' }).click();
   await page.getByRole('button', { name: 'Start section' }).click();
 };
@@ -211,12 +225,50 @@ const fakeVoices = (page: Page, langs: string[]) =>
     });
   }, langs);
 
+for (const examId of ['sat', 'act']) {
+  test(`${examId.toUpperCase()} math opens the graphing calculator, and using it is not leaving the test`, async ({ page }) => {
+    // A stand-in page, so the test does not depend on the Desmos site.
+    await page.route('https://www.desmos.com/**', (r) => r.fulfill({ contentType: 'text/html', body: '<input aria-label="Expression">' }));
+    await begin(page, `/exam-prep/${examId}/mock/short-1`);
+    const calculator = page.getByRole('button', { name: 'Calculator', exact: true });
+    await expect(calculator).toHaveCount(0);
+    await page.getByRole('button', { name: 'All questions' }).click();
+    await page.getByRole('button', { name: 'End section' }).click();
+    if (examId === 'sat') await page.getByRole('button', { name: 'End the break' }).click();
+    await page.getByRole('button', { name: 'Start section' }).click();
+    await calculator.click();
+    const field = page.frameLocator('#mt-graph-frame').getByLabel('Expression');
+    await field.click();
+    await field.fill('y=2x');
+    await page.waitForTimeout(1000);
+    await expect(page.getByRole('alertdialog')).toHaveCount(0);
+
+    // Closing it, or opening the review page, keeps what was typed.
+    await page.getByRole('button', { name: 'Close calculator' }).click();
+    await expect(field).toBeHidden();
+    await page.getByRole('button', { name: 'All questions' }).click();
+    await page.getByRole('button', { name: 'Question 2 ' }).click();
+    await calculator.click();
+    await expect(field).toHaveValue('y=2x');
+
+    // Losing the whole window while typing in it still counts.
+    await field.click();
+    await page.evaluate(() => { document.hasFocus = () => false; });
+    await expect(page.getByText('Recorded 1 of 3')).toBeVisible();
+  });
+}
+
+test('explanations name an option by its words, because the builder moves the options', () => {
+  const moved = MOCKS.filter((m) => m.id.includes('full')).flatMap((m) => m.sections.flatMap((s) => s.questions)).filter((q) => /^(sf|af|tf|if|gf[lrws]|gh|j[fh])/.test(q.id));
+  for (const q of moved) expect(q.explain ?? '', q.id).not.toMatch(/\b(first|second|third|fourth|last)( and \w+)? (choice|option|finding|quotation|reply|answer)s?\b/i);
+});
+
 test('recordings have a script', () => {
   const heard = MOCKS.flatMap((m) => m.sections.flatMap((s) => s.questions)).filter((q) => q.audio);
   expect(heard.length).toBeGreaterThan(20);
   for (const q of heard) {
     expect(new Set(q.audio!.lines.map((l) => l.text)).size, q.id).toBe(q.audio!.lines.length);
-    expect(q.passage, q.id).toBeUndefined();
+    if (q.kind !== 'speak') expect(q.passage, q.id).toBeUndefined();
   }
 });
 
@@ -268,6 +320,15 @@ test('full mocks have the real number of questions and minutes', () => {
   expect([...shape('gre')].sort()).toEqual([...real('gre')].sort());
   expect(shape('dmat').slice(0, 3)).toEqual(real('dmat').slice(0, 3));
   expect(shape('dmat')[3]).toBe('24/90');
+  const sizes = (exam: string, id = 'full-1') => MOCKS.find((m) => m.examId === exam && m.id === id)!.sections.map((s) => `${sizeOfAll(s.questions)}/${s.minutes}`);
+  expect(sizes('sat')).toEqual(['27/32', '27/32', '22/35', '22/35']);
+  expect(sizes('act')).toEqual(['50/35', '45/50', '36/40', '40/40', '1/40']);
+  expect(sizes('ielts').slice(0, 3)).toEqual(['40/30', '40/60', '2/60']);
+  expect(sizes('toefl')).toEqual(['30/20', '20/10', '29/18', '18/11', '10/6', '1/7', '1/10', '11/8']);
+  expect(sizes('german', 'a1-full-1').slice(0, 3)).toEqual(['15/20', '15/25', '6/20']);
+  expect(sizes('german', 'b1-full-1').slice(0, 3)).toEqual(['30/65', '30/40', '3/60']);
+  expect(sizes('japanese', 'n5-full-1')).toEqual(['21/20', '22/40', '24/30']);
+  expect(sizes('japanese', 'n3-full-1')).toEqual(['35/30', '39/70', '28/40']);
 });
 
 const answerRight = async (page: Page, q: Question) => {
@@ -278,34 +339,72 @@ const answerRight = async (page: Page, q: Question) => {
     for (const i of q.answer.split(',')) await body.getByRole('checkbox').nth(Number(i)).check();
     return;
   }
+  if (q.kind === 'order') {
+    for (const i of q.answer.split(',')) await body.getByRole('group', { name: 'Pieces' }).getByRole('button').nth(Number(i)).click();
+    return;
+  }
+  if (q.kind === 'speak') return body.getByRole('button', { name: /^(Play|Start)/ }).first().click();
+  if (q.kind === 'gaps') {
+    for (const [p, ok] of gapAnswers(q.lines).entries()) await body.getByRole('textbox').nth(p).fill(ok[0]);
+    return;
+  }
   const slots = q.answer.split('|');
+  if (q.kind === 'set' && q.select) {
+    for (const [p, value] of slots.entries()) await body.getByRole('combobox').nth(p).selectOption(value);
+    return;
+  }
   for (const [p, value] of slots.entries()) {
     if (q.kind === 'letters') await body.getByRole('textbox').nth(p).fill(value);
     else await body.locator(q.kind === 'single' ? 'input[type=radio]' : `input[name="${q.id}-${p}"]`).nth(Number(value)).check();
   }
 };
 
-for (const [examId, width] of [['gmat', 1280], ['gre', 390], ['dmat', 390], ['gmat', 360]] as const) {
-  test(`${examId} full mock at ${width}px: every right answer scores and nothing is cut off`, async ({ page }) => {
-    test.setTimeout(120_000);
+for (const [examId, width, id = 'full-1'] of [['gmat', 1280], ['gre', 390], ['dmat', 390], ['gmat', 360], ['sat', 1280], ['sat', 390], ['act', 1280], ['act', 390], ['ielts', 1280], ['ielts', 390], ['toefl', 1280], ['toefl', 390], ['german', 1280, 'a1-full-1'], ['german', 390, 'a1-full-1'], ['german', 1280, 'b1-full-1'], ['german', 390, 'b1-full-1'], ['japanese', 1280, 'n5-full-1'], ['japanese', 390, 'n5-full-1'], ['japanese', 1280, 'n3-full-1'], ['japanese', 390, 'n3-full-1']] as [string, number, string?][]) {
+  test(`${examId} ${id} mock at ${width}px: every right answer scores and nothing is cut off`, async ({ page }) => {
+    test.setTimeout(180_000);
     await page.setViewportSize({ width, height: 800 });
-    const mock = MOCKS.find((m) => m.examId === examId && m.id === 'full-1')!;
-    await begin(page, `/exam-prep/${examId}/mock/full-1`);
+    await fakeVoices(page, ['en-GB', 'en-US', 'de-DE', 'ja-JP']);
+    const mock = MOCKS.find((m) => m.examId === examId && m.id === id)!;
+    await begin(page, `/exam-prep/${examId}/mock/${id}`);
     for (const [n, section] of mock.sections.entries()) {
       if (n) {
         if (mock.break && !mock.break.optional && mock.break.after.includes(n)) await page.getByRole('button', { name: 'End the break' }).click();
         await page.getByRole('button', { name: 'Start section' }).click();
       }
       for (const [i, q] of section.questions.entries()) {
+        if (q.audio?.first) {
+          await expect(page.locator('.mt-pane input')).toHaveCount(0);
+          await page.getByRole('button', { name: 'Play the recording' }).click();
+        }
         await answerRight(page, q);
         // The chart, tables and options must fit the window. A wide table may scroll inside its own box.
         expect(await page.evaluate(() => [...document.querySelectorAll('.mt-body, .mt-pane, .mt-source')].filter((e) => e.scrollWidth > e.clientWidth + 1).length), q.id).toBe(0);
         await page.locator('.mt-bottom .mt-btn--main').click();
-        if (i < section.questions.length - 1) await expect(page.getByText(`Question ${i + 2} of ${section.questions.length}`)).toBeVisible();
+        if (i < section.questions.length - 1) await expect(page.locator('.mt-bottom')).toContainText(new RegExp(`Questions? ${firstNumber(section, i + 1)} `));
       }
-      await page.getByRole('button', { name: n < mock.sections.length - 1 ? 'End section' : 'Finish test' }).click();
+      if (!section.oneWay) await page.getByRole('button', { name: n < mock.sections.length - 1 ? 'End section' : 'Finish test' }).click();
     }
-    const total = mock.sections.flatMap((s) => s.questions).filter((q) => q.kind !== 'essay').length;
+    const total = sizeOfAll(mock.sections.flatMap((s) => s.questions).filter(isMarked));
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(`${total} of ${total} correct`);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
   });
 }
+
+test('optional sections can be left out, and a half-right set gives half the marks', async ({ page }) => {
+  await page.goto('/exam-prep/act/mock/full-1');
+  await page.getByRole('checkbox', { name: 'Include Science' }).uncheck();
+  await page.getByRole('checkbox', { name: 'ready to follow these rules' }).check();
+  await page.getByRole('button', { name: 'Start in full screen' }).click();
+  await expect(page.getByText('section 1 of 4')).toBeVisible();
+
+  await fakeVoices(page, ['en-GB']);
+  page.on('dialog', (d) => d.accept());
+  await begin(page, '/exam-prep/ielts/mock/full-1');
+  await page.getByRole('textbox', { name: 'Question 1', exact: true }).fill('bradwell');
+  await page.getByRole('textbox', { name: 'Question 2', exact: true }).fill('12');
+  await page.getByRole('button', { name: 'All questions' }).click();
+  await expect(page.getByText('2 of 10 answered')).toBeVisible();
+  await page.getByRole('button', { name: 'End test' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'End test' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('1 of 80 correct');
+});

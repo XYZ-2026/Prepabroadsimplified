@@ -102,24 +102,64 @@ export function addIncident(mock: MockTest, run: Run, type: IncidentType, now: n
 }
 
 /** How many values a "|" answer needs. */
-const slots = (q: Question) => (q.kind === 'letters' ? q.letters.length : q.kind === 'parts' ? q.parts.length : q.kind === 'figure' ? 2 : 0);
+const slots = (q: Question) =>
+  q.kind === 'letters' ? q.letters.length : q.kind === 'parts' || q.kind === 'set' ? q.parts.length : q.kind === 'figure' ? 2 : q.kind === 'gaps' ? gapAnswers(q.lines).length : 0;
+
+/** The accepted spellings for each gap in a text. */
+export const gapAnswers = (lines: string[]) => lines.flatMap((l) => [...l.matchAll(/\[([^\]]+)\]/g)].map((m) => m[1].split('/')));
+
+/** Essays and spoken answers are not marked. */
+export const isMarked = (q: Question) => q.kind !== 'essay' && q.kind !== 'speak';
+const isSet = (q: Question) => q.kind === 'set' || q.kind === 'gaps';
+/** How many exam questions a screen holds. */
+export const sizeOf = (q: Question) => (isSet(q) ? slots(q) : 1);
+export const sizeOfAll = (questions: Question[]) => questions.reduce((n, q) => n + sizeOf(q), 0);
+/** The number of the first exam question on a screen. */
+export const firstNumber = (s: MockSection, index: number) => sizeOfAll(s.questions.slice(0, index)) + 1;
+export const answeredCount = (q: Question, value: string | undefined) =>
+  isSet(q) ? (value ?? '').split('|').filter((v) => v.trim()).length : Number(isAnswered(q, value));
+
+const plain = (s: string) => s.toLowerCase().replace(/[‘’]/g, "'").replace(/[£$,.]/g, '').replace(/[-\s]+/g, ' ').trim();
+/** Which parts of a set are right. */
+export function rightParts(q: Question, value: string | undefined): boolean[] {
+  const given = (value ?? '').split('|');
+  if (q.kind === 'gaps') return gapAnswers(q.lines).map((ok, i) => ok.some((a) => plain(a) === plain(given[i] ?? '')));
+  return q.answer.split('|').map((a, i) => a === given[i]);
+}
+export const pointsFor = (q: Question, value: string | undefined) =>
+  isSet(q) ? rightParts(q, value).filter(Boolean).length : Number(isCorrect(q, value));
+
+/** Reads "2.5" or "5/2". */
+const toNumber = (s: string) => {
+  const [top, bottom] = s.split('/');
+  return bottom === undefined ? Number(top) : bottom ? Number(top) / Number(bottom) : NaN;
+};
+/** An endless decimal may be cut off or rounded, with at least three places. */
+const sameNumber = (value: string, answer: string) =>
+  toNumber(value) === toNumber(answer) || (answer.includes('/') && /\.\d{3,}$/.test(value) && Math.abs(toNumber(value) - toNumber(answer)) < 10 ** -value.split('.')[1].length);
 
 /** True once a question has a complete answer. */
 export function isAnswered(q: Question, value: string | undefined): boolean {
   if (!value) return false;
   if (q.kind === 'multi') return q.pick ? value.split(',').length === q.pick : true;
-  if (slots(q)) return value.split('|').length === slots(q) && value.split('|').every(Boolean);
+  if (q.kind === 'order') return value.split(',').length === q.answer.split(',').length;
+  if (slots(q)) return value.split('|').length === slots(q) && value.split('|').every((v) => v.trim());
   return value.trim() !== '';
 }
 
 export function isCorrect(q: Question, value: string | undefined): boolean {
-  if (q.kind === 'essay' || !isAnswered(q, value)) return false;
-  if (q.kind === 'numeric') return Number(value) === Number(q.answer);
+  if (!isMarked(q) || !isAnswered(q, value)) return false;
+  if (q.kind === 'numeric') return sameNumber(value!, q.answer);
+  if (isSet(q)) return rightParts(q, value).every(Boolean);
+  if (q.kind === 'order') {
+    const words = (order: string) => order.split(',').map((i) => q.pieces[Number(i)]).join(' ');
+    return words(value!) === words(q.answer);
+  }
   if (q.kind === 'letters') return value!.split('|').map(Number).join('|') === q.answer;
   return value === q.answer;
 }
 
-export const markedQuestions = (s: MockSection) => s.questions.filter((q) => q.kind !== 'essay');
+export const markedQuestions = (s: MockSection) => s.questions.filter(isMarked);
 
 export function scoreRun(mock: MockTest, run: Run) {
   const sections = run.order.map((id) => {
@@ -127,8 +167,8 @@ export function scoreRun(mock: MockTest, run: Run) {
     const scored = markedQuestions(section);
     return {
       section,
-      total: scored.length,
-      correct: scored.filter((q) => isCorrect(q, run.answers[q.id])).length,
+      total: sizeOfAll(scored),
+      correct: scored.reduce((n, q) => n + pointsFor(q, run.answers[q.id]), 0),
       spent: section.questions.reduce((n, q) => n + (run.spent[q.id] ?? 0), 0),
     };
   });

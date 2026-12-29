@@ -6,7 +6,8 @@ import { ArrowDown, ArrowUp, Check, TriangleAlert, X } from 'lucide-react';
 import type { Exam, MockTest } from '@/content/examPrep/types';
 import { examUrl } from '@/content/examPrep/exams';
 import { MAX_INCIDENTS } from '@/lib/mock-engine';
-import { formatMinutes } from './format';
+import { formatMinutes, questionCount } from './format';
+import { openMicrophone } from './microphone';
 
 type Status = 'ok' | 'warn' | 'fail';
 const ICON = { ok: Check, warn: TriangleAlert, fail: X };
@@ -39,9 +40,13 @@ export default function MockIntro({ exam, mock, error, onStart }: Props) {
   const checks = useChecks();
   const [order, setOrder] = useState(mock.sections.map((s) => s.id));
   const [agreed, setAgreed] = useState(false);
+  const [skipped, setSkipped] = useState<string[]>([]);
+  const [mic, setMic] = useState<'ask' | 'on' | 'off'>('ask');
+  const taking = order.filter((id) => !skipped.includes(id));
+  const speaking = mock.sections.some((s) => taking.includes(s.id) && s.questions.some((q) => q.kind === 'speak'));
   const ready = checks.every((c) => c.status !== 'fail');
 
-  const oneWay = mock.sections.find((s) => s.oneWay);
+  const oneWay = new Intl.ListFormat('en-GB').format(mock.sections.filter((s) => s.oneWay && taking.includes(s.id)).map((s) => s.name));
 
   const swap = (i: number, by: number) => {
     const next = [...order];
@@ -65,8 +70,14 @@ export default function MockIntro({ exam, mock, error, onStart }: Props) {
                 <li key={id}>
                   <span>
                     <strong>{s.name}</strong>
-                    <span>{s.questions.length === 1 ? '1 question' : `${s.questions.length} questions`}, {formatMinutes(s.minutes)}</span>
+                    <span>{questionCount(s)}, {formatMinutes(s.minutes)}</span>
                   </span>
+                  {s.optional && (
+                    <label className="mt-include">
+                      <input type="checkbox" checked={!skipped.includes(id)} onChange={(e) => setSkipped(e.target.checked ? skipped.filter((x) => x !== id) : [...skipped, id])} />
+                      Include<span className="mt-sr"> {s.name}</span>
+                    </label>
+                  )}
                   {mock.chooseOrder && (
                     <span className="mt-order-moves">
                       <button type="button" disabled={i === 0} onClick={() => swap(i, -1)} aria-label={`Move ${s.name} up`}><ArrowUp size={18} /></button>
@@ -97,6 +108,18 @@ export default function MockIntro({ exam, mock, error, onStart }: Props) {
               );
             })}
           </ul>
+          {speaking && (
+            <div className="mt-mic">
+              <p>
+                {mic === 'on'
+                  ? 'Your microphone is on. You can listen to your answers with your results.'
+                  : mic === 'off'
+                    ? 'The microphone is not available. You can still speak your answers, but you cannot play them back.'
+                    : 'The speaking section can record you, so you can listen back at the end. Recordings stay in this browser tab and are lost when you close it.'}
+              </p>
+              {mic !== 'on' && <button type="button" className="mt-btn" onClick={async () => setMic((await openMicrophone()) ? 'on' : 'off')}>Turn on the microphone</button>}
+            </div>
+          )}
         </section>
 
         <section>
@@ -109,7 +132,7 @@ export default function MockIntro({ exam, mock, error, onStart }: Props) {
               {mock.navigation === 'forward'
                 ? `You must answer each question to move on. At the end of a section you can review it and change up to ${mock.editLimit} answers.`
                 : 'You can skip questions, mark them and return to them until the section ends.'}
-              {oneWay && ` In ${oneWay.name}, you cannot go back.`}
+              {oneWay && ` In ${oneWay}, you cannot go back.`}
             </li>
             <li>When time runs out, the section closes and your answers are kept.</li>
           </ul>
@@ -117,7 +140,7 @@ export default function MockIntro({ exam, mock, error, onStart }: Props) {
             <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
             <span>I have closed other apps and I am ready to follow these rules.</span>
           </label>
-          <button type="button" className="mt-btn mt-btn--main" disabled={!agreed || !ready} onClick={() => onStart(order)}>
+          <button type="button" className="mt-btn mt-btn--main" disabled={!agreed || !ready} onClick={() => onStart(taking)}>
             Start in full screen
           </button>
           {error && <p className="mt-error" role="alert">{error}</p>}

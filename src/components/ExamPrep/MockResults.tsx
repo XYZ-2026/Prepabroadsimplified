@@ -4,7 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import type { Exam, MockTest } from '@/content/examPrep/types';
 import { examUrl } from '@/content/examPrep/exams';
-import { isAnswered, isCorrect, scoreRun, type IncidentType, type Run } from '@/lib/mock-engine';
+import { answeredCount, firstNumber, isCorrect, isMarked, pointsFor, scoreRun, sizeOf, type IncidentType, type Run } from '@/lib/mock-engine';
 import QuestionView, { Source, hasSource } from './QuestionView';
 import { formatClock } from './format';
 
@@ -82,19 +82,21 @@ export default function MockResults({ exam, mock, run, onRetake }: { exam: Exam;
               <h3>{section.name}</h3>
               {shown.map((q) => {
                 const value = run.answers[q.id];
-                const verdict = q.kind === 'essay' ? 'Not marked' : isCorrect(q, value) ? 'Correct' : isAnswered(q, value) ? 'Wrong' : 'Blank';
+                const [first, size] = [firstNumber(section, section.questions.indexOf(q)), sizeOf(q)];
+                const points = pointsFor(q, value);
+                const verdict = !isMarked(q) ? 'Not marked' : isCorrect(q, value) ? 'Correct' : !answeredCount(q, value) ? 'Blank' : points ? `${points} of ${size}` : 'Wrong';
                 return (
                   <details key={q.id}>
                     <summary>
-                      <span>Question {section.questions.indexOf(q) + 1}</span>
+                      <span>{size > 1 ? `Questions ${first} to ${first + size - 1}` : `Question ${first}`}</span>
                       <span>{q.topic}</span>
                       <span>{formatClock(run.spent[q.id] ?? 0)}</span>
                       <strong data-verdict={verdict}>{verdict}</strong>
                     </summary>
                     <div className="mt-answer">
                       {hasSource(q) && <div className="mt-answer-source"><Source q={q} transcript /></div>}
-                      <QuestionView q={q} value={value ?? ''} graded />
-                      <p className="mt-explain"><strong>{q.kind === 'essay' ? 'Reading it back' : 'Why'}</strong> {q.explain}</p>
+                      <QuestionView q={q} value={value ?? ''} first={first} graded />
+                      <p className="mt-explain"><strong>{q.kind === 'essay' ? 'Reading it back' : q.kind === 'speak' ? 'Listening back' : 'Why'}</strong> {q.explain}</p>
                     </div>
                   </details>
                 );

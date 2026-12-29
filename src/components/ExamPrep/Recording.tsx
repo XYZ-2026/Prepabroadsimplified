@@ -23,65 +23,92 @@ export function Transcript({ audio }: { audio: RecordingData }) {
   ));
 }
 
+export type RecordingState = 'playing' | 'played' | 'text';
+
 interface Props {
   audio: RecordingData;
   /** How often it has been started in this sitting. */
   heard: number;
   onHeard: () => void;
+  onState?: (state: RecordingState) => void;
 }
 
+/** Reads the script aloud. Returns a function that stops it. */
+export function say(audio: RecordingData, onEnd: () => void, onFail: () => void): () => void {
+  const synth = window.speechSynthesis;
+  const voices = voicesFor(audio.lang);
+  const speakers = [...new Set(audio.lines.map((l) => l.who))];
+  let stopped = false;
+  synth.cancel();
+  // Short pieces, because some voices stop after about 15 seconds.
+  const parts = audio.lines.flatMap((l) => {
+    const n = speakers.indexOf(l.who);
+    return l.text.split(/(?<=[.!?。？！])\s*/).filter(Boolean).map((text) => {
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = audio.lang;
+      u.voice = voices[n % voices.length];
+      u.pitch = voices.length > n ? 1 : 1 + (n % 2 ? -0.3 : 0.2);
+      u.rate = audio.slow ? 0.8 : 0.95;
+      u.onerror = (e) => {
+        if (stopped || e.error === 'canceled' || e.error === 'interrupted') return;
+        stop();
+        onFail();
+      };
+      return u;
+    });
+  });
+  const stop = () => {
+    stopped = true;
+    spoken.delete(parts);
+    synth.cancel();
+  };
+  parts[parts.length - 1].onend = () => {
+    if (stopped) return;
+    spoken.delete(parts);
+    onEnd();
+  };
+  spoken.add(parts);
+  parts.forEach((u) => synth.speak(u));
+  return stop;
+}
+/** Chrome drops the end event of an utterance that nothing refers to. */
+const spoken = new Set<SpeechSynthesisUtterance[]>();
+
+export const useHasVoice = (lang: string) => useSyncExternalStore(onVoices, () => voicesFor(lang).length > 0);
+
 /** Reads the script aloud with the browser's own voices. Without a voice for the language, it shows the script. */
-export default function Recording({ audio, heard, onHeard }: Props) {
-  const hasVoice = useSyncExternalStore(onVoices, () => voicesFor(audio.lang).length > 0);
+export default function Recording({ audio, heard, onHeard, onState }: Props) {
+  const hasVoice = useHasVoice(audio.lang);
   const [playing, setPlaying] = useState(false);
   const [failed, setFailed] = useState(false);
-  // Chrome drops the end event of an utterance that nothing refers to.
-  const queue = useRef<SpeechSynthesisUtterance[]>([]);
+  const stop = useRef<() => void>(undefined);
   const allowed = audio.plays ?? 1;
   const left = allowed - heard;
+  const asText = !hasVoice || failed;
 
-  useEffect(() => () => {
-    queue.current = [];
-    window.speechSynthesis?.cancel();
-  }, []);
+  useEffect(() => () => stop.current?.(), []);
 
-  if (!hasVoice || failed) {
+  if (asText) {
     return (
       <div>
         <p className="mt-hint">This browser has no {LANGUAGE[audio.lang]} voice, so read the script once instead.</p>
         <Transcript audio={audio} />
+        {audio.first && <button type="button" className="mt-btn" onClick={() => onState?.('text')}>Show the questions</button>}
       </div>
     );
   }
 
   const play = () => {
-    const synth = window.speechSynthesis;
-    const voices = voicesFor(audio.lang);
-    const speakers = [...new Set(audio.lines.map((l) => l.who))];
-    synth.cancel();
-    // Short pieces, because some voices stop after about 15 seconds.
-    const parts = audio.lines.flatMap((l) => {
-      const n = speakers.indexOf(l.who);
-      return l.text.split(/(?<=[.!?。？！])\s*/).filter(Boolean).map((text) => {
-        const u = new SpeechSynthesisUtterance(text);
-        u.lang = audio.lang;
-        u.voice = voices[n % voices.length];
-        u.pitch = voices.length > n ? 1 : 1 + (n % 2 ? -0.3 : 0.2);
-        u.rate = audio.slow ? 0.8 : 0.95;
-        u.onerror = (e) => {
-          if (!queue.current.includes(u) || e.error === 'canceled' || e.error === 'interrupted') return;
-          queue.current = [];
-          synth.cancel();
-          setPlaying(false);
-          setFailed(true);
-        };
-        return u;
-      });
+    const finish = () => {
+      setPlaying(false);
+      onState?.('played');
+    };
+    stop.current = say(audio, finish, () => {
+      setFailed(true);
+      finish();
     });
-    parts[parts.length - 1].onend = () => setPlaying(false);
-    queue.current = parts;
-    parts.forEach((u) => synth.speak(u));
     setPlaying(true);
+    onState?.('playing');
     onHeard();
   };
 
@@ -91,7 +118,13 @@ export default function Recording({ audio, heard, onHeard }: Props) {
         <Volume2 size={18} aria-hidden="true" /> {playing ? 'Playing' : heard ? 'Play again' : 'Play the recording'}
       </button>
       <p className="mt-hint" role="status">
-        {playing ? 'Listen now. You cannot pause.' : left <= 0 ? 'You have used every play.' : `Read the question first. You can play this ${left === 1 ? 'once' : 'twice'}.`}
+        {playing
+          ? 'Listen now. You cannot pause.'
+          : left <= 0
+            ? 'You have used every play.'
+            : audio.first
+              ? 'You can play this once. What you have to answer appears when it ends.'
+              : `Read the question first. You can play this ${left === 1 ? 'once' : 'twice'}.`}
       </p>
     </div>
   );

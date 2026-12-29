@@ -2,7 +2,9 @@
 
 import { useState } from 'react';
 import type { DataTable, FigureColour, FigureShape, Frame, Plot, Question } from '@/content/examPrep/types';
+import { gapAnswers, rightParts } from '@/lib/mock-engine';
 import { Transcript } from './Recording';
+import Speaking from './Speaking';
 
 const FILL: Record<FigureColour, string> = { blue: '#1258DE', black: '#171822', orange: '#E07A1F', green: '#1E8E4E', yellow: '#F5CF3D', white: '#FFFFFF' };
 /** Outlines around the point 0, 0. */
@@ -31,6 +33,9 @@ function Grid({ frame, label }: { frame: Frame; label: string }) {
     </svg>
   );
 }
+
+/** Text between ⟦ and ⟧ is underlined. */
+const rich = (text: string) => text.split(/[⟦⟧]/).map((s, i) => (i % 2 ? <u key={i}>{s}</u> : s));
 
 const number = (cell: string) => Number(cell.replace(/[^\d.−-]/g, '').replace('−', '-'));
 
@@ -120,11 +125,12 @@ export function Source({ q, transcript }: { q: Question; transcript?: boolean })
   const max = q.bars ? Math.max(...q.bars.items.map((b) => b.value)) : 1;
   return (
     <>
-      {transcript && q.audio && <Transcript audio={q.audio} />}
-      {q.passage?.map((p) => <p key={p.slice(0, 40)}>{p}</p>)}
+      {transcript && q.audio && q.kind !== 'speak' && <Transcript audio={q.audio} />}
+      {q.passage?.map((p, i) => <p key={i}>{rich(p)}</p>)}
       {q.tabs && <Tabs tabs={q.tabs} />}
       {q.table && <Table table={q.table} />}
       {q.plot && <Chart plot={q.plot} />}
+      {q.more?.map((t) => <Table key={t.caption} table={t} />)}
       {q.bars && (
         <figure className="mt-bars">
           <figcaption>{q.bars.caption}</figcaption>
@@ -143,7 +149,73 @@ export function Source({ q, transcript }: { q: Question; transcript?: boolean })
   );
 }
 
-export const hasSource = (q: Question) => !!(q.audio || q.passage || q.table || q.bars || q.plot || q.tabs);
+export const hasSource = (q: Question) => !!((q.audio && q.kind !== 'speak') || q.passage || q.table || q.bars || q.plot || q.tabs);
+
+function Gaps({ lines, letters, slots, right, first, locked, onSlot }: { lines: string[]; letters?: boolean; slots: string[]; right?: boolean[]; first: number; locked: boolean; onSlot: (p: number, v: string) => void }) {
+  const answers = gapAnswers(lines);
+  // How many gaps come before each line.
+  const before = lines.map((_, i) => gapAnswers(lines.slice(0, i)).length);
+  return (
+    <div className="mt-gaps" data-letters={letters || undefined}>
+      {lines.map((line, y) => (
+        <p key={y} data-head={line.startsWith('#') || undefined}>
+          {line.replace(/^#/, '').split(/\[[^\]]+\]/).map((text, i, all) => {
+            const p = before[y] + i;
+            const state = right && (right[p] ? 'right' : 'wrong');
+            return (
+              <span key={i}>
+                {letters && i < all.length - 1 ? text.replace(/\S*$/, '') : text}
+                {i < all.length - 1 && (
+                  <span className="mt-gap" data-state={state}>
+                    {letters ? text.match(/\S*$/)![0] : <b>{first + p}</b>}
+                    <input
+                      aria-label={`Question ${first + p}`}
+                      autoComplete="off"
+                      autoCapitalize="off"
+                      autoCorrect="off"
+                      spellCheck={false}
+                      maxLength={letters ? answers[p][0].length : 40}
+                      style={letters ? { width: `${answers[p][0].length + 1.4}ch` } : undefined}
+                      value={slots[p] ?? ''}
+                      disabled={locked}
+                      onChange={(e) => onSlot(p, e.target.value.replace(/[|]/g, ''))}
+                    />
+                    {state === 'wrong' && <em>{answers[p][0]}</em>}
+                  </span>
+                )}
+              </span>
+            );
+          })}
+        </p>
+      ))}
+    </div>
+  );
+}
+
+function Order({ q, chosen, graded, onChange }: { q: Extract<Question, { kind: 'order' }>; chosen: string[]; graded?: boolean; onChange?: (value: string) => void }) {
+  const line = (order: string[]) => order.map((i) => q.pieces[Number(i)]).join(' ');
+  if (graded) {
+    return (
+      <>
+        <p className="mt-hint">Your sentence: {chosen.length ? `${line(chosen)}${q.end}` : 'blank'}</p>
+        <p className="mt-hint">Correct sentence: {line(q.answer.split(','))}{q.end}</p>
+      </>
+    );
+  }
+  const full = chosen.length === q.answer.split(',').length;
+  return (
+    <div className="mt-order-words">
+      <p className="mt-hint">Choose the pieces in order. Choose one in your sentence to take it out.{q.pieces.length > q.answer.split(',').length && ' One piece is not needed.'}</p>
+      <div role="group" aria-label="Your sentence">
+        {chosen.map((i) => <button key={i} type="button" onClick={() => onChange?.(chosen.filter((c) => c !== i).join(','))}>{q.pieces[Number(i)]}</button>)}
+        <span>{q.end}</span>
+      </div>
+      <div role="group" aria-label="Pieces">
+        {q.pieces.map((piece, i) => <button key={i} type="button" disabled={full || chosen.includes(String(i))} onClick={() => onChange?.([...chosen, i].join(','))}>{piece}</button>)}
+      </div>
+    </div>
+  );
+}
 
 interface Props {
   q: Question;
@@ -151,9 +223,11 @@ interface Props {
   onChange?: (value: string) => void;
   /** Results view: shows which options were right and which were chosen. */
   graded?: boolean;
+  /** Number of the first question on this screen. */
+  first?: number;
 }
 
-export default function QuestionView({ q, value, onChange, graded }: Props) {
+export default function QuestionView({ q, value, onChange, graded, first = 1 }: Props) {
   const locked = !onChange;
   const chosen = value ? value.split(',') : [];
   const right = q.kind === 'multi' ? q.answer.split(',') : [q.answer];
@@ -181,7 +255,7 @@ export default function QuestionView({ q, value, onChange, graded }: Props) {
 
   /** Answers made of several values, joined with "|". */
   const slots = value.split('|');
-  const count = q.kind === 'letters' ? q.letters.length : q.kind === 'parts' ? q.parts.length : 2;
+  const count = q.kind === 'letters' ? q.letters.length : q.kind === 'parts' || q.kind === 'set' ? q.parts.length : q.kind === 'gaps' ? gapAnswers(q.lines).length : 2;
   const setSlot = (p: number, v: string) => onChange?.(Array.from({ length: count }, (_, n) => (n === p ? v : slots[n] ?? '')).join('|'));
   const partState = (p: number, i: number) => (!graded ? undefined : q.answer.split('|')[p] === String(i) ? 'right' : slots[p] === String(i) ? 'wrong' : undefined);
   const partNote = (p: number, i: number) => {
@@ -198,7 +272,7 @@ export default function QuestionView({ q, value, onChange, graded }: Props) {
 
   return (
     <div className="mt-question">
-      <p className="mt-stem" id={`${q.id}-stem`}>{q.stem}</p>
+      <p className="mt-stem" id={`${q.id}-stem`}>{rich(q.stem)}</p>
 
       {q.kind === 'figure' && (
         <>
@@ -220,6 +294,37 @@ export default function QuestionView({ q, value, onChange, graded }: Props) {
           <div className="mt-options mt-options--short">{part.options.map((o, i) => partOption(p, i, o))}</div>
         </fieldset>
       ))}
+
+      {q.kind === 'set' && !q.select && q.parts.map((part, p) => (
+        <fieldset key={part.label} className="mt-part">
+          <legend>{q.parts.length > 1 && `${first + p}. `}{part.label}</legend>
+          <div className={`mt-options${part.options.every((o) => o.length < 12) ? ' mt-options--short' : ''}`}>{part.options.map((o, i) => partOption(p, i, o))}</div>
+        </fieldset>
+      ))}
+
+      {q.kind === 'set' && q.select && (
+        <>
+          {/* A list of bare letters says nothing that the menus do not. */}
+          {q.parts[0].options.some((o) => o.length > 6) && <ul className="mt-choices">{q.parts[0].options.map((o) => <li key={o}>{o}</li>)}</ul>}
+          {q.parts.map((part, p) => {
+            const right = rightParts(q, value)[p];
+            return (
+              <label key={part.label} className="mt-match" data-state={graded ? (right ? 'right' : 'wrong') : undefined}>
+                <span>{first + p}. {part.label}</span>
+                <select value={slots[p] ?? ''} disabled={locked} onChange={(e) => setSlot(p, e.target.value)}>
+                  <option value="">Choose</option>
+                  {part.options.map((o, i) => <option key={o} value={i}>{o}</option>)}
+                </select>
+                {graded && !right && <em>Correct answer: {part.options[Number(q.answer.split('|')[p])]}</em>}
+              </label>
+            );
+          })}
+        </>
+      )}
+
+      {q.kind === 'gaps' && <Gaps lines={q.lines} letters={q.letters} slots={slots} right={graded ? rightParts(q, value) : undefined} first={first} locked={locked} onSlot={setSlot} />}
+      {q.kind === 'order' && <Order q={q} chosen={chosen} graded={graded} onChange={onChange} />}
+      {q.kind === 'speak' && <Speaking q={q} value={value} onStart={onChange && (() => onChange('spoken'))} graded={graded} />}
 
       {q.kind === 'parts' && q.grid && (
         <div className="mt-table mt-choose">
@@ -266,7 +371,7 @@ export default function QuestionView({ q, value, onChange, graded }: Props) {
       {q.kind === 'numeric' && (
         <label className="mt-entry">
           <span>Your answer</span>
-          <input inputMode="decimal" autoComplete="off" maxLength={10} value={value} disabled={locked} onChange={(e) => /^-?\d*\.?\d*$/.test(e.target.value) && onChange?.(e.target.value)} />
+          <input inputMode="decimal" autoComplete="off" maxLength={10} value={value} disabled={locked} onChange={(e) => /^-?\d*\.?\d*(\/\d*)?$/.test(e.target.value) && onChange?.(e.target.value)} />
         </label>
       )}
 

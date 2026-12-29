@@ -60,6 +60,8 @@ export interface Recording {
   /** Times it can be played. Once if left out. */
   plays?: number;
   slow?: boolean;
+  /** The questions stay hidden until it has been played, as in TOEFL listening. */
+  first?: boolean;
 }
 
 export interface DataTable {
@@ -82,6 +84,7 @@ export interface Plot {
   series: { name: string; points: [number, number][] }[];
 }
 
+/** In `passage` and `stem`, ⟦double brackets⟧ underline a piece of text. */
 interface QuestionBase {
   id: string;
   topic: string;
@@ -90,6 +93,8 @@ interface QuestionBase {
   passage?: string[];
   table?: DataTable;
   plot?: Plot;
+  /** Further tables, shown after the chart. */
+  more?: DataTable[];
   /** Sources on separate tabs, as in GMAT multi-source reasoning. */
   tabs?: { name: string; passage?: string[]; table?: DataTable }[];
   bars?: { caption: string; items: { label: string; value: number }[] };
@@ -108,6 +113,14 @@ export type Question = QuestionBase &
     | { kind: 'figure'; frames: Frame[]; choices: [Frame[], Frame[]]; answer: string }
     /** Several choices that are marked together, joined with "|". `grid` shows them as columns that share one list of options. */
     | { kind: 'parts'; parts: { label: string; options: string[] }[]; grid?: boolean; answer: string }
+    /** A set of questions on one screen, each with its own mark. `select` shows one shared list of options and a menu for each question. */
+    | { kind: 'set'; parts: { label: string; options: string[] }[]; select?: boolean; answer: string }
+    /** Typed answers inside a text, one mark each. A gap is written "[answer/other spelling]". `letters` means the start of each word is given. */
+    | { kind: 'gaps'; lines: string[]; letters?: boolean; answer: string }
+    /** Pieces to put in order. The answer lists piece numbers, and some pieces may be left over. */
+    | { kind: 'order'; pieces: string[]; end: string; answer: string }
+    /** A spoken answer, recorded in the browser and not marked. */
+    | { kind: 'speak'; seconds: number; prepare?: number; answer: '' }
     | { kind: 'essay'; answer: '' }
   );
 
@@ -116,9 +129,12 @@ export interface MockSection {
   name: string;
   minutes: number;
   directions: string;
-  calculator: boolean;
+  /** `true` is the basic on-screen calculator. */
+  calculator: boolean | 'graphing';
   /** Questions follow one another with no way back. */
   oneWay?: boolean;
+  /** The student can leave it out before starting. */
+  optional?: boolean;
   questions: Question[];
 }
 

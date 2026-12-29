@@ -374,7 +374,7 @@ html:has(.ep dialog[open]) { overflow: hidden; }
 .mt-body[data-split] { display: grid; grid-template-columns: 1fr 1fr; padding: 0; overflow: hidden; }
 .mt-body[data-split] > div { overflow: auto; padding: 36px clamp(24px, 3vw, 48px); }
 .mt-source { border-right: 1px solid var(--line); background: #FBFCFE; }
-.mt-source p { line-height: 1.7; margin-bottom: 18px; max-width: 68ch; }
+.mt-source p { white-space: pre-line; line-height: 1.7; margin-bottom: 18px; max-width: 68ch; }
 .mt-stem { white-space: pre-line; line-height: 1.6; font-weight: 500; }
 .mt-options { display: grid; gap: 10px; margin-top: 24px; }
 .mt-option { display: flex; align-items: center; gap: 14px; min-height: 48px; padding: 10px 16px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; line-height: 1.45; }
@@ -427,6 +427,40 @@ html:has(.ep dialog[open]) { overflow: hidden; }
 .mt-letters .mt-entry { margin-top: 0; }
 .mt-entry input { width: 130px; height: 48px; padding: 0 14px; border: 1px solid #8E98AE; border-radius: 10px; font: inherit; font-size: 18px; color: var(--ink); background: #fff; }
 .mt-letters input { width: 76px; }
+/* Text with gaps */
+.mt-gaps { margin-top: 20px; }
+.mt-gaps p { line-height: 2.6; margin-bottom: 6px; }
+.mt-gaps p[data-head] { font-weight: 700; line-height: 1.6; margin-top: 14px; }
+.mt-gap { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; line-height: 1.4; vertical-align: baseline; }
+.mt-gap input { width: 150px; max-width: 46vw; height: 40px; padding: 0 10px; border: 1px solid #8E98AE; border-radius: 8px; font: inherit; color: var(--ink); background: #fff; }
+.mt-gaps[data-letters] .mt-gap { gap: 1px; }
+.mt-gaps[data-letters] .mt-gap input { height: 34px; padding: 0 4px; border-radius: 4px; letter-spacing: 0.06em; font-family: ui-monospace, Consolas, monospace; font-size: 16px; }
+.mt-gap[data-state='right'] input, .mt-match[data-state='right'] select { border-color: #14733A; background: #EDF8F1; }
+.mt-gap[data-state='wrong'] input, .mt-match[data-state='wrong'] select { border-color: #B42318; background: #FEF1F0; }
+.mt-gap em, .mt-match em { font-style: normal; font-weight: 700; font-size: 14px; color: #14733A; }
+.mt-gaps[data-letters] .mt-gap em { padding-left: 4px; }
+
+/* Matching */
+.mt-choices { list-style: none; display: grid; gap: 6px; margin: 18px 0 !important; padding: 14px 18px !important; background: var(--sky); border-radius: 10px; line-height: 1.45; }
+.mt-match { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 240px); align-items: center; gap: 4px 16px; padding: 10px 0; border-bottom: 1px solid var(--line); line-height: 1.45; }
+.mt-match select { width: 100%; min-width: 0; height: 44px; padding: 0 10px; border: 1px solid #8E98AE; border-radius: 10px; background: #fff; font: inherit; font-size: 16px; color: var(--ink); }
+.mt-match em { grid-column: 1 / -1; }
+
+/* Putting a sentence in order */
+.mt-order-words > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 64px; margin-top: 16px; padding: 10px; border-radius: 10px; }
+.mt-order-words > div:first-of-type { border: 1px solid #8E98AE; }
+.mt-order-words > div:last-child { background: var(--sky); }
+.mt-order-words button { min-height: 44px; padding: 0 14px; border: 1px solid #A9B3C9; border-radius: 8px; background: #fff; font-weight: 500; }
+.mt-order-words button:hover:not(:disabled) { border-color: var(--clarvo-blue); }
+.mt-order-words button:disabled { opacity: 0.35; cursor: default; }
+
+.mt-speak { display: grid; gap: 14px; justify-items: start; margin-top: 20px; }
+.mt-speak audio { width: 100%; max-width: 420px; }
+.mt-mic { display: grid; gap: 12px; justify-items: start; margin-top: 18px; padding: 16px 18px; background: var(--sky); border-radius: 12px; }
+.mt-include { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; }
+.mt-include input { width: 20px; height: 20px; margin: 0; accent-color: var(--clarvo-blue); }
+.mt-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
 .mt-essay { display: grid; gap: 8px; margin-top: 20px; }
 .mt-essay > span { color: var(--muted); font-size: 15px; }
 .mt-essay textarea { width: 100%; min-height: 46vh; padding: 16px; border: 1px solid #8E98AE; border-radius: 10px; font: inherit; line-height: 1.6; resize: none; color: var(--ink); background: #fff; }
@@ -457,6 +491,19 @@ html:has(.ep dialog[open]) { overflow: hidden; }
 .mt-calc > div button[data-op] { background: var(--sky); font-weight: 700; }
 .mt-calc > div button:last-child { grid-column: span 2; }
 
+/* Graphing calculator: beside the question, or below it on an upright screen. */
+.mt-graph { grid-area: graph; display: flex; flex-direction: column; min-width: 0; min-height: 0; border-right: 2px solid #A9B3C9; }
+.mt-graph[hidden] { display: none; }
+.mt-graph header { display: flex; justify-content: space-between; align-items: center; padding: 2px 4px 2px 14px; background: var(--sky); font-weight: 700; font-size: 15px; }
+.mt-graph header button { width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: transparent; }
+.mt-graph > div { position: relative; flex: 1; min-height: 0; }
+.mt-graph p { padding: 20px; }
+.mt-graph iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.mt-window[data-graph] { grid-template: 'top top' auto 'graph body' minmax(0, 1fr) 'bottom bottom' auto / minmax(0, 1fr) minmax(0, 1fr); }
+.mt-window[data-graph] .mt-top { grid-area: top; }
+.mt-window[data-graph] .mt-body { grid-area: body; }
+.mt-window[data-graph] .mt-bottom { grid-area: bottom; }
+
 .mt-overlay { position: fixed; inset: 0; z-index: 1001; display: grid; place-items: center; padding: 24px; background: rgba(11, 29, 69, 0.6); font-size: 17px; }
 .mt-overlay[data-solid] { background: #0B1D45; }
 .mt-overlay > div { background: #fff; border-radius: 20px; padding: 32px; max-width: 480px; display: grid; gap: 14px; justify-items: start; }
@@ -474,6 +521,14 @@ html:has(.ep dialog[open]) { overflow: hidden; }
   /* A phone on its side, or one with its keyboard open: scroll as one page. */
   .mt-body[data-split] { display: block; overflow: auto; }
   .mt-body[data-split] > div { overflow: visible; }
+}
+/* With the graph open, a text and its question scroll as one page. */
+.mt-window[data-graph] .mt-body[data-split] { display: block; overflow: auto; }
+.mt-window[data-graph] .mt-body[data-split] > div { overflow: visible; }
+.mt-window[data-graph] .mt-source { border-right: 0; border-bottom: 2px solid #A9B3C9; }
+@media (max-width: 900px) and (orientation: portrait) {
+  .mt-window[data-graph] { grid-template: 'top' auto 'body' minmax(0, 2fr) 'graph' minmax(0, 3fr) 'bottom' auto / minmax(0, 1fr); }
+  .mt-graph { border-right: 0; border-top: 2px solid #A9B3C9; }
 }
 @media (max-width: 640px) {
   .mt-top { padding: 8px 12px; gap: 6px; }
@@ -498,6 +553,7 @@ html:has(.ep dialog[open]) { overflow: hidden; }
   .mt-bars > div { gap: 10px; }
   .mt-essay textarea { min-height: 220px; }
   .mt-calc { right: 12px; bottom: 122px; }
+  .mt-match { grid-template-columns: minmax(0, 1fr); }
   .mt-overlay { padding: 16px; }
   .mt-overlay > div { padding: 24px; }
   .mt-table :is(th, td) { padding: 10px; font-size: 15px; }
